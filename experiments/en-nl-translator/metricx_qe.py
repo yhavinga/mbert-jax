@@ -288,24 +288,28 @@ def score(args):
     import pyarrow as pa
     import pyarrow.parquet as pq
 
-    table = pq.read_table(args.pairs).to_pydict()
-    scorer = Scorer(args.model, args.root, "bfloat16")
-    out = {"id": table["id"]}
+    pq_table = pq.read_table(args.pairs)
+    table = pq_table.to_pydict()
+    ids = table["id"]
+    planned = []
     for pair in args.pair:
         src, cand, ref, name = parse_pair(pair)
-        rows = rows_to_score(table, src, cand, ref, args.empty_candidates)
+        planned.append((pair, src, cand, ref, name, rows_to_score(table, src, cand, ref, args.empty_candidates)))
+    scorer = Scorer(args.model, args.root, "bfloat16") if any(rows for *_, rows in planned) else None
+    out = {"id": pa.array(ids, type=pq_table.schema.field("id").type) if not ids else ids}
+    for pair, src, cand, ref, name, rows in planned:
         started = time.time()
         if rows:
             scores, lengths = scorer.score([table[src][k] for k in rows], [table[cand][k] for k in rows],
                                            [table[ref][k] for k in rows] if ref else None)
         else:
-            # A worker's share can have no row for a pair (no reference in it): the tokenizer fails on an empty list,
-            # so the column stays all None.
+            # A worker's share can have no row for a pair (no reference in it, or an empty shard): the tokenizer fails
+            # on an empty list, so the column stays all None (and Scorer is not loaded when no pair has rows).
             scores, lengths = [], []
-        column = [None] * len(table["id"])
+        column = [None] * len(ids)
         for k, s in zip(rows, scores):
             column[k] = round(float(s), 4)
-        out[name] = column
+        out[name] = pa.array(column, type=pa.float64()) if not rows else column
         seconds = time.time() - started
         print(f"{'QE' if ref is None else 'REF'} {json.dumps({'pair': pair, 'rows': len(rows), 'of': len(column), 'seconds': round(seconds, 1), 'mean': round(float(np.mean(scores)), 3) if rows else None, 'truncated': sum(n >= MAX_INPUT - 1 for n in lengths)})}", flush=True)
     pq.write_table(pa.table(out), args.out)

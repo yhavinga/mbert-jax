@@ -188,14 +188,35 @@ def read_rows(path, columns=None):
     return pq.read_table(io.BytesIO(read_bytes(path)), columns=columns).to_pylist()
 
 
-def write_rows(rows, path):
+META_SCHEMA = (
+    ("cond", "string"), ("pid", "string"), ("conv", "string"), ("turn", "int64"), ("piece", "int64"),
+    ("role", "string"), ("stratum", "string"), ("worker", "int64"), ("cls", "string"), ("wave", "int64"),
+    ("tokens", "int64"), ("tokens_in", "int64"), ("tokens_out", "int64"), ("chars_en", "int64"), ("chars_nl", "int64"),
+    ("ended", "bool"), ("attempt", "int64"), ("flags0", "string"), ("flags", "string"), ("failed", "bool"),
+    ("context_items", "int64"), ("context_tokens", "int64"), ("context_cut", "bool"), ("structure", "string"),
+)
+TURN_NL_SCHEMA = (
+    ("cond", "string"), ("conv", "string"), ("turn", "int64"), ("role", "string"),
+    ("text_nl", "string"), ("structure", "string"),
+)
+QE_IN_SCHEMA = (("id", "string"), ("source", "string"), ("hypothesis", "string"))
+QE_SCORE_SCHEMA = (("id", "string"), ("qe_source_hypothesis", "double"))
+
+
+def write_rows(rows, path, schema=None):
     import io
 
     import pyarrow as pa
     import pyarrow.parquet as pq
 
+    # The schema only types an empty table (an empty shard); rows keep their own columns, so nothing is dropped
+    if rows:
+        schema = None
+    if schema is not None and not isinstance(schema, pa.Schema):
+        types = {"string": pa.string(), "int64": pa.int64(), "bool": pa.bool_(), "double": pa.float64()}
+        schema = pa.schema([(name, types[kind]) for name, kind in schema])
     buf = io.BytesIO()
-    pq.write_table(pa.Table.from_pylist(rows), buf, compression="zstd")
+    pq.write_table(pa.Table.from_pylist(rows, schema=schema), buf, compression="zstd")
     write_bytes(path, buf.getvalue())
 
 
@@ -920,11 +941,28 @@ def collect(args):
     convs = read_rows(join(data, "conversations.parquet"))
     conds = tuple(args.conds.split(","))
     results, stats = read_gen(args.gen, args.leaf)
-    workers = sorted({p["worker"] for p in pieces})
     expected = {(s["cond"], s["cls"], s["worker"]) for s in stats}
-    want = {(c, k, w) for k, (c, _, _) in CLASSES.items() if c in conds for w in workers}
-    if expected != want:
-        raise SystemExit(f"{args.gen}: DONE of {sorted(expected)}, not of every class of {conds} and worker {workers}")
+    if pieces:
+        workers = sorted({p["worker"] for p in pieces})
+        want = {(c, k, w) for k, (c, _, _) in CLASSES.items() if c in conds for w in workers}
+        if expected != want:
+            raise SystemExit(f"{args.gen}: DONE of {sorted(expected)}, not of every class of {conds} and worker {workers}")
+    else:
+        if convs or turns:
+            raise SystemExit(f"{data}: {len(convs)} convs, {len(turns)} turns, but 0 pieces")
+        if any(results.values()):
+            raise SystemExit(f"{args.gen}: translations found for 0 pieces")
+        if stats:
+            workers = sorted({s["worker"] for s in stats})
+            want = {(c, k, w) for k, (c, _, _) in CLASSES.items() if c in conds for w in workers}
+            if expected != want:
+                raise SystemExit(f"{args.gen}: DONE of {sorted(expected)}, not of every class of {conds} and worker {workers}")
+        elif exists(join(data, "prepare.json")):
+            workers = [read_json(join(data, "prepare.json"))["worker"]]
+        elif (m := re.fullmatch(r"shard-(\d+)", args.leaf)):
+            workers = [int(m.group(1)) % WORKERS]
+        else:
+            workers = []
     for cond in conds:
         results.setdefault(cond, {})
     pieces_of = collections.defaultdict(list)
@@ -943,7 +981,7 @@ def collect(args):
         unexplained = [pid for pid in missing if pid.split("|")[0] not in broken or cond == "noctx"]
         if unexplained:
             raise SystemExit(f"{cond}: {len(unexplained)} pieces without a translation, e.g. {unexplained[:2]}")
-        c = collections.Counter()
+        c = collections.Counter({"pieces": 0, "failed0": 0, "failed": 0, "retried": 0})
         flags0, flags1 = collections.Counter(), collections.Counter()
         by_role = collections.defaultdict(collections.Counter)
         for p in pieces:
@@ -975,7 +1013,12 @@ def collect(args):
                 qe[p["worker"]].append({"id": f"{cond}|{p['pid']}", "source": p["text"], "hypothesis": r["text_nl"]})
         complete = 0
         chat = []
-        tc = collections.Counter()
+        tc = collections.Counter({
+            "turns": 0, "fences_en": 0, "turns_fences": 0, "turns_fences_same": 0,
+            "turns_headings": 0, "turns_headings_same": 0, "turns_items": 0, "turns_items_same": 0,
+            "turns_rows": 0, "turns_rows_same": 0, "turns_inline": 0, "turns_inline_same": 0,
+            "turns_any_diff": 0,
+        })
         for conv in convs:
             ts = turns_of[conv["conv"]]
             nl_turns, ok = [], True
@@ -1023,12 +1066,12 @@ def collect(args):
                          "complete": complete, "broken": len(broken), "missing_pieces": len(missing),
                          "turns": dict(tc), "chat_bytes": len(chat_bytes),
                          "chat_bytes_en": sum(len(t["text"].encode()) for t in turns)}
-    write_rows(meta_rows, join(out, "pieces-result-meta.parquet"))
-    write_rows(turn_rows, join(out, "turns-nl.parquet"))
+    write_rows(meta_rows, join(out, "pieces-result-meta.parquet"), schema=META_SCHEMA)
+    write_rows(turn_rows, join(out, "turns-nl.parquet"), schema=TURN_NL_SCHEMA)
     for k in workers:
-        if not qe.get(k):
+        if pieces and not qe.get(k):
             raise SystemExit(f"no piece with a translation on w{k}: nothing for its QE")
-        write_rows(qe[k], join(out, f"qe-in-w{k}.parquet"))
+        write_rows(qe.get(k, []), join(out, f"qe-in-w{k}.parquet"), schema=QE_IN_SCHEMA)
     info = {"protocol": PROTOCOL, "conds": conds, "summary": summary, "done": stats,
             "qe_rows": {f"w{k}": len(qe.get(k, [])) for k in workers}}
     write_json(info, join(out, "collect.json"))
@@ -1624,6 +1667,7 @@ def final_shard(chat_rows, meta, qe, cond, qe_max=QE_MAX):
             counts["qe_above_max"] += 1
             continue
         out.append(dict(row, messages=[dict(m, qe=round(q, 3)) for m, q in zip(row["messages"], qs)]))
+    counts["complete"] = len(chat_rows)
     counts["kept"] = len(out)
     return out, dict(counts)
 
@@ -1665,7 +1709,7 @@ def summary_run(args):
                     tot[k] += v
                 elif isinstance(v, dict):
                     for kk, vv in v.items():
-                        if isinstance(vv, (int, float)):
+                        if isinstance(vv, (int, float)) and not isinstance(vv, bool):
                             tot[f"{k}.{kk}"] += vv
         agg[name] = {"shards": len(files), **dict(sorted(tot.items()))}
     gen = collections.Counter()
@@ -1681,30 +1725,81 @@ def summary_run(args):
     return agg
 
 
+def shard_qe_rows(collect_dir, r, worker):
+    """Number of QE input rows of shard r on worker, from collect.json or qe-in-w<worker>.parquet."""
+    col = join(collect_dir, f"shard-{r:05d}")
+    cpath = join(col, "collect.json")
+    if exists(cpath):
+        return read_json(cpath).get("qe_rows", {}).get(f"w{worker}", 0)
+    return len(read_rows(join(col, f"qe-in-w{worker}.parquet")))
+
+
+def qe_groups(args):
+    """Plan MetricX groups of size args.group for this worker's unscored shards: empty shards get an empty
+    <scores>/qe-<r>.parquet directly (without starting MetricX); non-empty shards go to args.out, one comma-separated
+    group per line."""
+    if args.group < 1:
+        raise SystemExit(f"--group must be >= 1, not {args.group}")
+    shards = shards_of(args.worker) if args.shards is None else [int(x) for x in args.shards.split(",")]
+    empty, nonempty, skipped = [], [], 0
+    for r in shards:
+        sfile = join(args.scores, f"qe-{r:05d}.parquet")
+        if exists(sfile):
+            skipped += 1
+            continue
+        col = join(args.collect, f"shard-{r:05d}")
+        if not exists(join(col, "collect.json")):
+            raise SystemExit(f"shard {r}: no {join(col, 'collect.json')}")
+        if shard_qe_rows(args.collect, r, args.worker) == 0:
+            write_rows([], sfile, schema=QE_SCORE_SCHEMA)
+            empty.append(f"{r:05d}")
+        else:
+            nonempty.append(f"{r:05d}")
+    groups = [",".join(nonempty[i:i + args.group]) for i in range(0, len(nonempty), args.group)]
+    write_bytes(args.out, ("\n".join(groups) + ("\n" if groups else "")).encode())
+    info = {"worker": args.worker, "skipped": skipped, "empty": empty, "nonempty": len(nonempty), "groups": len(groups)}
+    print(f"QEGROUPS {json.dumps(info)}", flush=True)
+    return info
+
+
 def qe_join(args):
     """The QE inputs of some shards of this worker as one file (ids "<shard>#<id>"), for one MetricX run"""
     rows = []
     for r in [int(x) for x in args.shards.split(",")]:
         for x in read_rows(join(args.collect, f"shard-{r:05d}", f"qe-in-w{args.worker}.parquet")):
             rows.append(dict(x, id=f"{r:05d}#{x['id']}"))
-    write_rows(rows, args.out)
+    write_rows(rows, args.out, schema=QE_IN_SCHEMA)
     print(f"QEJOIN {json.dumps({'shards': args.shards, 'rows': len(rows)})}", flush=True)
 
 
 def qe_split(args):
     """MetricX's scores of a qe_join file back per shard: <scores>/qe-<shard>.parquet with the ids of collect"""
+    import io
+
+    import pyarrow.parquet as pq
+
+    table = pq.read_table(io.BytesIO(read_bytes(args.scores)))
+    schema = table.schema if table.num_columns else QE_SCORE_SCHEMA
     per = collections.defaultdict(list)
-    for x in read_rows(args.scores):
+    for x in table.to_pylist():
         shard, sep, rest = x["id"].partition("#")
         if not sep:
             raise SystemExit(f"{args.scores}: id {x['id']!r} without a shard")
         per[shard].append(dict(x, id=rest))
-    want = {f"{int(r):05d}" for r in args.shards.split(",")}
-    if set(per) != want:
-        raise SystemExit(f"{args.scores}: scores of shards {sorted(per)}, not {sorted(want)}")
-    for shard, rows in per.items():
-        write_rows(rows, join(args.out, f"qe-{shard}.parquet"))
-    print(f"QESPLIT {json.dumps({k: len(v) for k, v in sorted(per.items())})}", flush=True)
+    shards = [int(r) for r in args.shards.split(",")]
+    want = {f"{r:05d}" for r in shards}
+    collect_dir = getattr(args, "collect", None)
+    if collect_dir is not None:
+        worker = getattr(args, "worker", None)
+        want_nonempty = {f"{r:05d}" for r in shards
+                         if shard_qe_rows(collect_dir, r, r % WORKERS if worker is None else worker) > 0}
+    else:
+        want_nonempty = want
+    if set(per) != want_nonempty:
+        raise SystemExit(f"{args.scores}: scores of shards {sorted(per)}, not {sorted(want_nonempty)}")
+    for shard in sorted(want):
+        write_rows(per.get(shard, []), join(args.out, f"qe-{shard}.parquet"), schema=schema)
+    print(f"QESPLIT {json.dumps({k: len(per.get(k, [])) for k in sorted(want)})}", flush=True)
 
 
 # ---------------------------------------------------------------------------------------------------- main
@@ -1761,6 +1856,13 @@ def main(argv=None):
     p.add_argument("--scores", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--qe-max", default=str(QE_MAX))
+    p = sub.add_parser("qe-groups")
+    p.add_argument("--collect", required=True)
+    p.add_argument("--scores", required=True)
+    p.add_argument("--worker", type=int, required=True)
+    p.add_argument("--group", type=int, default=8)
+    p.add_argument("--shards", default=None, help="comma-separated shards (default: those of the worker)")
+    p.add_argument("--out", required=True)
     p = sub.add_parser("qe-join")
     p.add_argument("--collect", required=True)
     p.add_argument("--shards", required=True)
@@ -1769,6 +1871,8 @@ def main(argv=None):
     p = sub.add_parser("qe-split")
     p.add_argument("--scores", required=True)
     p.add_argument("--shards", required=True)
+    p.add_argument("--collect", default=None)
+    p.add_argument("--worker", type=int, default=None)
     p.add_argument("--out", required=True)
     p = sub.add_parser("summary")
     p.add_argument("--data", required=True)
@@ -1778,7 +1882,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     return {"sample": sample, "translate": translate_run, "collect": collect, "report": report, "blind": blind,
             "wildchat": wildchat, "prepare": prepare_run, "final": final_run, "summary": summary_run,
-            "qe-join": qe_join, "qe-split": qe_split}[args.command](args)
+            "qe-groups": qe_groups, "qe-join": qe_join, "qe-split": qe_split}[args.command](args)
 
 
 if __name__ == "__main__":

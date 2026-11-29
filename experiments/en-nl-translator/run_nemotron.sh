@@ -351,20 +351,20 @@ fqe)
   tpu_free
   X=$WX/fqe-$TAG
   mkdir -p "$X"
-  # the shards without scores, in groups of QE_GROUP: one MetricX run per group, its input and output files overwritten
-  TODO=""
-  for r in $(shards_of_worker); do gsutil -q stat "$F/scores/qe-$r.parquet" || TODO="$TODO $r"; done
-  QGROUPS=$(echo $TODO | xargs -r -n $QE_GROUP | tr ' ' ',')
+  # empty shards get empty score files without starting MetricX; non-empty shards without scores run in groups of QE_GROUP
   f=$(body "$NAME" <<EOF
 set -euo pipefail
 $ONE_HOST
 export JAX_COMPILATION_CACHE_DIR=$G_SHM/jax_cache_metricx
-$PREFLIGHT
-for g in $QGROUPS; do
-  $FPY -I -u $CODE/nemotron_chat.py qe-join --collect $F/collect --shards \$g --worker $W --out $X/qe-in.parquet
-  $FPY -I -u $CODE/metricx_qe.py score --pairs $X/qe-in.parquet --pair source:hypothesis --model xxl --root $MX_ROOT --out $X/qe.parquet
-  $FPY -I -u $CODE/nemotron_chat.py qe-split --scores $X/qe.parquet --shards \$g --out $F/scores
-done
+JAX_PLATFORMS=cpu $FPY -I -u $CODE/nemotron_chat.py qe-groups --collect $F/collect --scores $F/scores --worker $W --group $QE_GROUP --out $X/groups.txt
+if [ -s $X/groups.txt ]; then
+  $PREFLIGHT
+  for g in \$(cat $X/groups.txt); do
+    $FPY -I -u $CODE/nemotron_chat.py qe-join --collect $F/collect --shards \$g --worker $W --out $X/qe-in.parquet
+    $FPY -I -u $CODE/metricx_qe.py score --pairs $X/qe-in.parquet --pair source:hypothesis --model xxl --root $MX_ROOT --out $X/qe.parquet
+    $FPY -I -u $CODE/nemotron_chat.py qe-split --scores $X/qe.parquet --shards \$g --collect $F/collect --worker $W --out $F/scores
+  done
+fi
 echo "NEMOFQE_DONE w$W"
 EOF
 )

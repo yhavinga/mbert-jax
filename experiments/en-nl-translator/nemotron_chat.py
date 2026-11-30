@@ -1685,7 +1685,9 @@ def final_run(args):
         scores = join(args.scores, f"qe-{r:05d}.parquet")
         if not exists(scores):
             raise SystemExit(f"shard {r}: collect.json but no {scores}")
-        chat = [json.loads(x) for x in read_bytes(join(c, f"chat-nl-{args.cond}.jsonl")).decode().splitlines() if x]
+        # split on "\n" only: str.splitlines() also splits on U+2028 and the like, which json.dumps(ensure_ascii=False)
+        # leaves inside a string
+        chat = [json.loads(x) for x in read_bytes(join(c, f"chat-nl-{args.cond}.jsonl")).decode().split("\n") if x]
         meta = read_rows(join(c, "pieces-result-meta.parquet"))
         qe = {x["id"]: x["qe_source_hypothesis"] for x in read_rows(scores)}
         rows, counts = final_shard(chat, meta, qe, args.cond, qe_max)

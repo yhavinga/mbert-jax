@@ -531,3 +531,12 @@ def test_qe_join_and_split_give_every_shard_its_own_ids_back(tmp_path):
     assert [x["id"] for x in nc.read_rows(tmp_path / "scores" / "qe-00005.parquet")] == ["ctx|c5|t0|p0", "ctx|c5|t1|p0"]
     with pytest.raises(SystemExit, match="not"):
         nc.qe_split(Namespace(scores=str(tmp_path / "qe.parquet"), shards="1,5,9", out=str(tmp_path / "s2")))
+
+
+def test_jsonl_with_unicode_line_separator_splits_on_newline_only():
+    # a conversation whose text holds U+2028: json.dumps(ensure_ascii=False) keeps it raw, so splitlines() would break it
+    import json
+    rows = [{"messages": [{"role": "user", "content": "a b"}]}, {"messages": [{"role": "user", "content": "c"}]}]
+    blob = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+    assert len(blob.splitlines()) == 3
+    assert [json.loads(x) for x in blob.split("\n") if x] == rows

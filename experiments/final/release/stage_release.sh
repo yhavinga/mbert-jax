@@ -23,6 +23,10 @@ REPO=${REPO:-yhavinga/dmbert-230m-culturax-staging}
 PUBLIC=${PUBLIC:-yhavinga/dmbert-230m-culturax}
 PUBLIC_REV=${PUBLIC_REV:-cf67c63e62d2cdcccf4a13eb0eca2cab332af296}
 CARD=${CARD:-experiments/final/release/MODEL_CARD.md}
+# T3 (317M): its shape for convert_gcs_checkpoint.py (empty: T2's and v2's 230M defaults and inference, unchanged), and
+# the files compared with $PUBLIC (a 317M config.json differs from a 230M one by design; the tokenizer files must not)
+SHAPE_ARGS=${SHAPE_ARGS:-}
+COMPARE_FILES=${COMPARE_FILES:-tokenizer.json tokenizer_config.json special_tokens_map.json chat_template.jinja config.json}
 TOKENIZER=yhavinga/dutch-llama-tokenizer
 W=${W:-$HOME/hf_release}
 JAXPY=${JAXPY:-$HOME/mbert-dumb/.venv/bin/python}
@@ -53,11 +57,12 @@ if [ "$PHASE" = local ]; then
   log "params of $CKPT"
   if [ ! -f "$W/flax/params.pkl" ]; then
     rm -rf "$W/flax.tmp"
-    $LOW "$JAXPY" - "$CKPT" "$W/flax.tmp" "$TOKENIZER" <<'PY'
+    $LOW "$JAXPY" - "$CKPT" "$W/flax.tmp" "$TOKENIZER" $SHAPE_ARGS <<'PY'
 import runpy, sys
 ckpt, out, tok = sys.argv[1:4]
+shape = sys.argv[4:]
 sys.argv = ["convert_gcs_checkpoint.py", "--checkpoint", ckpt, "--params-only", "--output", out, "--tokenizer", tok,
-            "--global-attn-every-n-layers", "3"]
+            "--global-attn-every-n-layers", "3", *shape]
 runpy.run_path("scripts/convert_gcs_checkpoint.py", run_name="__main__")
 PY
     mv "$W/flax.tmp" "$W/flax"
@@ -75,13 +80,13 @@ PY
   rc=0
   $LOW "$W/venv-a/bin/python" scripts/check_hf_export.py hf --model "$W/hf" --reference "$W/jax_ref.npz" --out "$W/reports/check-local-4.57.1.json" || rc=1
   log "tokenizer and config files against $PUBLIC @ $PUBLIC_REV"
-  "$W/venv-a/bin/python" - "$W/hf" "$PUBLIC" "$PUBLIC_REV" "$W/reports/files-vs-public.json" <<'PY' || rc=1
+  "$W/venv-a/bin/python" - "$W/hf" "$PUBLIC" "$PUBLIC_REV" "$W/reports/files-vs-public.json" $COMPARE_FILES <<'PY' || rc=1
 import hashlib, json, sys
 from pathlib import Path
 from huggingface_hub import hf_hub_download
 hf, repo, rev, out = sys.argv[1:5]
 res = {}
-for f in ["tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "chat_template.jinja", "config.json"]:
+for f in sys.argv[5:]:
     mine = Path(hf) / f
     theirs = Path(hf_hub_download(repo, f, revision=rev))
     h = lambda p: hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None

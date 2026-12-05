@@ -6,7 +6,7 @@
 
 --create makes the repo PRIVATE (refused if it exists); a revision other than main is a branch made from main. Every
 upload is followed by a check of the revision on the Hub: the same file names, and for every file its size and (LFS
-files) sha256 equal to the local file. --finish sets gated = auto, then private = False, and reads both back.
+files) sha256 equal to the local file. --finish sets the gate (--gated, default auto), then private = False, and reads both back.
 The token is the worker's ~/.cache/huggingface/token; nothing prints it.
 """
 import argparse
@@ -50,16 +50,19 @@ def main():
     ap.add_argument("--revision", default="main")
     ap.add_argument("--create", action="store_true")
     ap.add_argument("--finish", action="store_true")
+    ap.add_argument("--gated", default="auto", choices=["auto", "manual", "none"],
+                    help="--finish: the gate (none: ungated, as for the models on opt-out data)")
     args = ap.parse_args()
     api = HfApi()
     if args.finish:
-        api.update_repo_settings(args.repo, gated="auto")
+        gated = False if args.gated == "none" else args.gated
+        api.update_repo_settings(args.repo, gated=gated)
         api.update_repo_settings(args.repo, private=False)
         info = api.model_info(args.repo)
         res = {"repo": args.repo, "private": info.private, "gated": info.gated,
                "branches": sorted(b.name for b in api.list_repo_refs(args.repo).branches)}
         print("FINISH " + json.dumps(res), flush=True)
-        sys.exit(0 if (res["private"] is False and res["gated"] == "auto" and "epoch3" in res["branches"]) else 1)
+        sys.exit(0 if (res["private"] is False and res["gated"] == gated and "epoch3" in res["branches"]) else 1)
     if args.create:
         if api.repo_exists(args.repo):
             sys.exit(f"{args.repo} exists already")

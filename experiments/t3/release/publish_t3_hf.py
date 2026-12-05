@@ -67,7 +67,7 @@ def main():
     if args.revision != "main":
         api.create_branch(args.repo, branch=args.revision, exist_ok=True)
     commit = api.upload_folder(folder_path=args.folder, repo_id=args.repo, revision=args.revision,
-                               commit_message=f"dmbert-317m-culturax, revision {args.revision}")
+                               commit_message=f"{args.repo.split('/')[-1]}, revision {args.revision}")
     res = verify(api, args.repo, args.revision, args.folder)
     res["upload_commit"] = commit.oid
     print("VERIFY " + json.dumps(res), flush=True)

@@ -62,7 +62,7 @@ def main():
         res = {"repo": args.repo, "private": info.private, "gated": info.gated,
                "branches": sorted(b.name for b in api.list_repo_refs(args.repo).branches)}
         print("FINISH " + json.dumps(res), flush=True)
-        sys.exit(0 if (res["private"] is False and res["gated"] == gated and "epoch3" in res["branches"]) else 1)
+        sys.exit(0 if (res["private"] is False and res["gated"] == gated and "main" in res["branches"]) else 1)
     if args.create:
         if api.repo_exists(args.repo):
             sys.exit(f"{args.repo} exists already")

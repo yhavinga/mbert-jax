@@ -19,7 +19,7 @@ from mmbjax.configuration_mmbbert import MMBertConfig  # noqa: E402
 from mmbjax.heads.masked_lm import ModernBertForMaskedLM  # noqa: E402
 from mmbjax.training import DENOISER_NAMES, MIX_HEADS, mix_head_count  # noqa: E402
 
-# Computed with the code of 652e335, before --mix-heads, on this config, init and batch
+# Computed with the code of 00a850d, before --mix-heads, on this config, init and batch
 GOLDEN_TREE = {
     "decoder/bias": (64,),
     "model/embeddings/layer_norm/scale": (16,),

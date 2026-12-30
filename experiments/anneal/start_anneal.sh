@@ -11,7 +11,7 @@
 set -euo pipefail
 [ $# = 4 ] || { echo "usage: COMMIT=<commit> bash start_anneal.sh START_CKPT START_MASKING ANNEAL_MASKING START_NAME"; exit 1; }
 START_CKPT=${1%/}; START_MASKING=$2; ANNEAL_MASKING=$3; START_NAME=$4
-COMMIT=${COMMIT:?set COMMIT to the commit of the anneal branch}
+COMMIT=${COMMIT:?set COMMIT to the commit of tag exp/anneal}
 case $ANNEAL_MASKING in uniform5|uniform10) ;; *) echo "ANNEAL_MASKING must be uniform5 or uniform10, not $ANNEAL_MASKING"; exit 1 ;; esac
 
 STEPS=20000
@@ -28,7 +28,7 @@ OUT=$RUN_ROOT/$RUN
 pgrep -f '[t]rain_minimal.py' > /dev/null && { echo "$(hostname): a trainer is running"; exit 1; }
 [ -f "$DATA_FILES" ] && [ -f ~/heldout.parquet ] && [ -x "$PY" ] || { echo "$(hostname): needs the CulturaX share, ~/heldout.parquet and ~/mbert-corpus/.venv"; exit 1; }
 [ -d "$CODE/.git" ] || git clone -q https://github.com/yhavinga/mbert-jax.git "$CODE"
-git -C "$CODE" fetch -q origin anneal
+git -C "$CODE" fetch -q origin refs/tags/exp/anneal
 git -C "$CODE" checkout -q "$COMMIT"
 
 # S's masking is in the identity of its data state, next to its checkpoints; absent means uniform15

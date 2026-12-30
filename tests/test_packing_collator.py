@@ -1086,7 +1086,7 @@ def _digest(collated):
 
 
 def test_uniform15_collates_to_the_bytes_of_the_collator_before_the_flag(mock_tokenizer):
-    """The digest was computed with packing.py of cabf5d4, the code of the running long run."""
+    """The digest was computed with packing.py of 813eafb, the code of the running long run."""
     np.random.seed(42)
     collator = PackedMLMDataCollator(_masking_tokenizer(mock_tokenizer), mlm_probability=0.15)
     batches = [collator(_packed_batch(seed=seed)) for seed in range(3)]
@@ -1311,7 +1311,7 @@ GOLDEN_MIX_NEXT_DRAW = 896220570
 
 
 def test_mix_heads_shared_collates_to_the_bytes_of_the_mix_before_the_flag(mock_tokenizer):
-    """The digest was computed with packing.py of 652e335, the code of the mix runs."""
+    """The digest was computed with packing.py of 00a850d, the code of the mix runs."""
     for flag in ({}, {"mix_heads": "shared"}):
         np.random.seed(42)
         collator = MixedDenoiserCollator(_masking_tokenizer(mock_tokenizer), **flag)

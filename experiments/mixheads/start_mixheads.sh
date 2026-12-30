@@ -1,13 +1,13 @@
 #!/bin/bash
 # On every worker of a v4-32 whose CulturaX share is staged by setup_mbert_mask.sh (gs://t5-dutch-english-usc2/mbert/masking/scripts),
 # as on mbert-mix: start or resume culturax-nl-230m-chunk1024-mixheads, detached from ssh.
-#   COMMIT=<commit of branch mix-heads> bash start_mixheads.sh
+#   COMMIT=<commit of tag exp/mix-heads> bash start_mixheads.sh
 # The command of culturax-nl-230m-chunk1024-mix (start_mix.sh there, without its --stop-at-step 100000), except --mix-heads
 # rate2, a checkout of its own (~/mbert-mixheads at COMMIT, with the venv of that setup) and the names and paths in the bucket.
 # A checkpoint in the bucket makes it a resume; a resume with another --masking or --mix-heads is refused by the data state.
 # The first start records COMMIT in the bucket; a start at another commit is refused.
 set -euo pipefail
-COMMIT=${COMMIT:?set COMMIT to the commit of branch mix-heads}
+COMMIT=${COMMIT:?set COMMIT to the commit of tag exp/mix-heads}
 RUN=culturax-nl-230m-chunk1024-mixheads
 OUT=gs://t5-dutch-english-usc2/mbert/$RUN
 CODE=$HOME/mbert-mixheads
@@ -16,7 +16,7 @@ PY=$HOME/mbert-jax/.venv/bin/python
 pgrep -f '[t]rain_minimal.py' > /dev/null && { echo "$(hostname): already running"; exit 1; }
 [ -f ~/culturax_nl_files.txt ] && [ -f ~/heldout.parquet ] && [ -x "$PY" ] || { echo "$(hostname): run setup_mbert_mask.sh first"; exit 1; }
 [ -d "$CODE/.git" ] || git clone -q https://github.com/yhavinga/mbert-jax.git "$CODE"
-git -C "$CODE" fetch -q origin mix-heads
+git -C "$CODE" fetch -q origin refs/tags/exp/mix-heads
 git -C "$CODE" checkout -q "$COMMIT"
 if gsutil -q stat "$OUT/start.txt"; then
   RECORDED=$(gsutil cat "$OUT/start.txt")

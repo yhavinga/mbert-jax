@@ -16,7 +16,7 @@ cd "$HOME"
 [ -s ~/.cache/huggingface/token ] || { echo "$(hostname): no ~/.cache/huggingface/token, put it there first (commands.txt)"; exit 1; }
 [[ $RANK =~ ^[0-3]$ ]] || { echo "$(hostname): worker number '$RANK' is not one of 0 to 3"; exit 1; }
 [ -d mbert-corpus/.git ] || git clone -q https://github.com/yhavinga/mbert-jax.git mbert-corpus
-git -C mbert-corpus fetch -q origin corpus-runs
+git -C mbert-corpus fetch -q origin main
 git -C mbert-corpus checkout -q "$COMMIT"
 gsutil -q cp "$SCRIPTS/vm.lock" "$SCRIPTS/start_mc4.sh" "$HOME/"
 cd mbert-corpus

@@ -1,6 +1,6 @@
 # culturax-gptnl-nl-230m-chunk1024, arm G of protocol.md: 30% GPT-NL Public Corpus (its originally Dutch collections,
 # their documents in nl) and 70% CulturaX nl in tokens, the command of culturax-nl-230m-chunk1024 to step 300,000, on
-# mbert-mix (v4-32, us-central2-b, 4 workers). From /Users/yeb/Developer/yhavinga/hammond. Data code: branch gptnl-mix of
+# mbert-mix (v4-32, us-central2-b, 4 workers). Data code: main of
 # github.com/yhavinga/mbert-jax (COUNT for step 1, PLAN for step 2, COMMIT, which has the plan, for step 3). Trainer: ~/mbert-jax on
 # mbert-mix at 0d92db4, that of fineweb2-nl-230m-chunk1024 and -rh3. Scripts: $S (copies of experiments/gptnl/).
 # Steps 1 to 3 run on the CPUs of the workers next to a trainer (nice 19, idle I/O class, the trainer's venv, no jax

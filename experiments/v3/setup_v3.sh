@@ -8,7 +8,7 @@ PY=${PY:-$HOME/mbert-jax/.venv/bin/python}
 CODE=$HOME/mbert-v3
 LOCK=gs://t5-dutch-english-usc2/mbert/corpus-runs/scripts/vm.lock
 [ -d "$CODE/.git" ] || git clone -q https://github.com/yhavinga/mbert-jax.git "$CODE"
-git -C "$CODE" fetch -q origin v3
+git -C "$CODE" fetch -q origin main
 git -C "$CODE" checkout -q "$COMMIT"
 [ "$(git -C "$CODE" rev-parse HEAD)" = "$COMMIT" ] || { echo "$(hostname): $CODE is not at $COMMIT"; exit 1; }
 [ -x "$PY" ] || { echo "$(hostname): no $PY"; exit 1; }

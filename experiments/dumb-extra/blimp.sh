@@ -30,7 +30,7 @@ export TPU_PROCESS_ADDRESSES=localhost:8476 CLOUD_TPU_TASK_ID=0 ALLOW_MULTIPLE_L
 export TOKENIZERS_PARALLELISM=false PYTHONPATH=src
 cd \$HOME
 [ -d $CODE/.git ] || git clone -q https://github.com/yhavinga/mbert-jax.git $CODE || exit 2
-git -C $CODE fetch -q origin dumb-extra && git -C $CODE checkout -q $COMMIT || exit 2
+git -C $CODE fetch -q origin main && git -C $CODE checkout -q $COMMIT || exit 2
 cd $CODE
 mkdir -p \$HOME/dumbx/data/blimp-nl && gsutil -q cp $DATA/blimp-nl/large.parquet \$HOME/dumbx/data/blimp-nl/large.parquet || exit 2
 # Fail fast, before any compile, when this host is not a TPU of its own 4 chips: the eval would wait for the other hosts

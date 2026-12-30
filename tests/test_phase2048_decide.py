@@ -1,13 +1,16 @@
 """The decision rule of experiments/phase2048/protocol.md, on made-up results."""
+import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "phase2048"))
-
-import decide  # noqa: E402
+_SPEC = importlib.util.spec_from_file_location(
+    "phase2048_decide",
+    Path(__file__).resolve().parents[1] / "experiments" / "phase2048" / "decide.py",
+)
+decide = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(decide)
 
 
 def cells(**overrides):

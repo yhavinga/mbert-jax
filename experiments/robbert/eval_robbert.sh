@@ -45,7 +45,7 @@ LOGDIR=${LOGDIR:-$HOME/logs/robbert_eval}
 WORKER=${WORKER:-$(hostname | sed 's/.*-w-//')}
 EXTRA_FT=${EXTRA_FT:-}
 EXTRA_BLIMP=${EXTRA_BLIMP:-}
-BUSY='[t]rain_minimal.py|[f]inetune.py|[f]inetune_extra.py|[e]val_windows.py|[e]val_zeroshot_mlm.py|[e]val_blimp_nl.py|[e]val_blimp_nl_hf.py|[v]erify_ckpt.py|[c]onvert_gcs_checkpoint.py|[c]onvert_hf_encoder.py|[p]robe_memory.py|[t]ranslate.py|[j]udge.py|[m]etricx_qe.py|[c]omet_score.py|[n]aturalness.py|[s]ft_lora.py'
+BUSY='[t]rain_minimal.py|[f]inetune.py|[f]inetune_extra.py|[e]val_windows.py|[e]val_zeroshot_mlm.py|[e]val_blimp_nl.py|[e]val_blimp_nl_hf.py|[v]erify_ckpt.py|[c]onvert_gcs_checkpoint.py|[c]onvert_hf_encoder.py|[p]robe_memory.py'
 [[ "$WORKER" =~ ^[0-9]+$ ]] || { echo "$(hostname): no worker number in the hostname; set WORKER"; exit 1; }
 for job in "$@"; do
   [[ "$job" =~ ^robbert-202[36]:((dbrd512|sicknl|squadnl|conll2002|pos-lassysmall|pos-alpino):(42|43|44)|blimp)$ || "$job" =~ ^epoch2-1306000:dbrd512:(42|43|44)$
@@ -84,8 +84,8 @@ checkout() {  # checkout <dir> <branch> <commit>
   if [ "\$(git -C \$1 rev-parse HEAD)" != \$3 ]; then git -C \$1 fetch -q origin \$2 && git -C \$1 checkout -q \$3 || return 1; fi
   [ "\$(git -C \$1 rev-parse HEAD)" = \$3 ] || { echo "\$1 is not at \$3"; return 1; }
 }
-checkout $CODE robbert-compare $COMMIT || exit 2
-case "$*" in *epoch2-1306000*) checkout $T2_CODE dumb-extra $T2_COMMIT || exit 2 ;; esac
+checkout $CODE main $COMMIT || exit 2
+case "$*" in *epoch2-1306000*) checkout $T2_CODE main $T2_COMMIT || exit 2 ;; esac
 $PY -c "import jax, flax, optax, transformers, datasets, safetensors, huggingface_hub, pyarrow, tqdm" || { echo "$PY lacks a package"; exit 2; }
 mkdir -p $ROOT/data $ROOT/runs $ROOT/hf \$HOME/robbert/jaxcache \$HOME/dumb/jaxcache || exit 2
 gsutil -q -m cp -r "$DATA/*" $ROOT/data/ || exit 2

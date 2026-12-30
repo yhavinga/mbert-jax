@@ -1,6 +1,6 @@
 # fineweb2-nl-230m-chunk1024-rh3 (protocol.md): FineWeb-2 nl rehydrated (at most 3 repetitions, as a selection without
 # repeats), the command of fineweb2-nl-230m-chunk1024 to step 300,000, on mbert-mix (v4-32, us-central2-b, 4 workers).
-# From /Users/yeb/Developer/yhavinga/hammond. Data code: branch rehydration of github.com/yhavinga/mbert-jax at COMMIT.
+# Data code: github.com/yhavinga/mbert-jax (main) at COMMIT.
 # Trainer: ~/mbert-jax on mbert-mix at 0d92db4, that of fineweb2-nl-230m-chunk1024. Scripts: $S (copies of
 # experiments/rehydration/ and of experiments/corpus-runs/start_fineweb2.sh of that branch).
 COMMIT=71e4c49421c4de94d3a8f681c2079eab1b4da4a5

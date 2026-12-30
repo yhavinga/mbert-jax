@@ -39,7 +39,7 @@ PY=${PY:-$HOME/mbert-dumb/.venv/bin/python}
 ROOT=${ROOT:-/dev/shm/final_eval}
 LOGDIR=${LOGDIR:-$HOME/logs/final_eval}
 WORKER=${WORKER:-$(hostname | sed 's/.*-w-//')}
-BUSY='[t]rain_minimal.py|[f]inetune.py|[f]inetune_extra.py|[e]val_windows.py|[e]val_zeroshot_mlm.py|[e]val_blimp_nl.py|[v]erify_ckpt.py|[c]onvert_gcs_checkpoint.py|[p]robe_memory.py|[t]ranslate.py|[j]udge.py|[m]etricx_qe.py|[c]omet_score.py|[n]aturalness.py|[s]ft_lora.py'
+BUSY='[t]rain_minimal.py|[f]inetune.py|[f]inetune_extra.py|[e]val_windows.py|[e]val_zeroshot_mlm.py|[e]val_blimp_nl.py|[v]erify_ckpt.py|[c]onvert_gcs_checkpoint.py|[p]robe_memory.py'
 [[ "$WORKER" =~ ^[0-9]+$ ]] || { echo "$(hostname): no worker number in the hostname; set WORKER"; exit 1; }
 [[ "$NAME" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "w$WORKER: not a name: $NAME"; exit 1; }
 [[ "$CKPT" == gs://* ]] || { echo "w$WORKER: not a gs:// step directory: $CKPT"; exit 1; }
@@ -79,7 +79,7 @@ export HF_DATASETS_TRUST_REMOTE_CODE=1 TOKENIZERS_PARALLELISM=false PYTHONPATH=s
 echo "\$(date '+%F %T') w$WORKER $NAME from $CKPT: $*"
 cd \$HOME
 [ -d $CODE/.git ] || git clone -q https://github.com/yhavinga/mbert-jax.git $CODE || exit 2
-if [ "\$(git -C $CODE rev-parse HEAD)" != $COMMIT ]; then git -C $CODE fetch -q origin dumb-extra && git -C $CODE checkout -q $COMMIT || exit 2; fi
+if [ "\$(git -C $CODE rev-parse HEAD)" != $COMMIT ]; then git -C $CODE fetch -q origin main && git -C $CODE checkout -q $COMMIT || exit 2; fi
 [ "\$(git -C $CODE rev-parse HEAD)" = $COMMIT ] || { echo "$CODE is not at $COMMIT"; exit 2; }
 cd $CODE
 $PY -c "import jax, flax, optax, orbax.checkpoint, transformers, datasets, pyarrow, tqdm" || { echo "$PY lacks a package of vm.lock"; exit 2; }

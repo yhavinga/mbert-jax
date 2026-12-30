@@ -30,7 +30,7 @@ fi
 
 cd "$HOME"
 [ -d mbert-rh/.git ] || git clone -q https://github.com/yhavinga/mbert-jax.git mbert-rh
-git -C mbert-rh fetch -q origin rehydration
+git -C mbert-rh fetch -q origin main
 git -C mbert-rh checkout -q "$COMMIT"
 # The tokens per document the plan was made of, 244 MB, from the bucket of this region
 mkdir -p tc_fineweb2/lengths

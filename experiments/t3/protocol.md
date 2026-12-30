@@ -7,7 +7,7 @@ Gecommit en gepusht vóór elke stap op een worker; de keten `mbert-ops/scripts/
 
 Markering:
 - **[Yeb]** een besluit van Yeb (opdracht van de hoofdsessie, 21 nov ~23:10, en de besluitentabel in
-  `hammond/mbert/LEARNINGS.md`);
+  `docs/LEARNINGS.md`);
 - **[eigen keuze]** een keuze van de opsteller van dit protocol, binnen Yebs besluit;
 - **[citaat]** letterlijk uit de bron, **[parafrase]** samengevat uit de bron, **[gemeten]** door mij gemeten of geteld,
   met bron, **[afgeleid]** eigen gevolgtrekking of schatting.
@@ -31,7 +31,7 @@ Markering:
 - **Beslisregel** vooraf, naar het model van v2's regel: T3 (hoofdtak) tegen T2, met de drempelvorm van de ablatie;
   ook wat de tak tegen T2 en wat de hoofdtak tegen de tak betekent. Uitkomsten: vervangt T2 / naast T2 / niet
   publiceren. Publiceren alleen op Yebs woord.
-- **Planning:** T3 draait op mbert-corpus (`final_run.lock`) zodra de keten van G4-7 klaar is; de evaluatie op mbert-mix
+- **Planning:** T3 draait op mbert-corpus (`final_run.lock`) zodra die VM vrij is; de evaluatie op mbert-mix
   (`final_eval_mix.lock`) of op mbert-corpus. Geen TPU vóór dat moment.
 
 ## 2. Code
@@ -277,11 +277,11 @@ herstart overgeslagen:
 1. **Code** (alleen lezen): de worktree `mbert-jax-wt/t3` schoon, de commit gepusht en afstammend van dit protocol.
    De commit wordt bij de eerste start vastgelegd in `mbert-ops/dx/t3/commit.txt`; een herstart neemt die, zodat een
    latere commit (een amendement) de lopende code niet verandert.
-2. **Wachten** [Yeb]: tot mbert-corpus vrij is. Voorwaarde: de keten van G4-7 (`logs/g4arm7_run.log`, pidbestand
-   `g4arm7_run.pid`) is geëindigd (het proces leeft niet meer en de laatste regel is `EXIT <n>`), of het overridebestand
+2. **Wachten** [Yeb]: tot mbert-corpus vrij is. Voorwaarde: de voorgaande keten op mbert-corpus
+   is geëindigd (het proces leeft niet meer en de laatste regel is `EXIT <n>`), of het overridebestand
    `mbert-ops/t3.corpus-go` bestaat; daarna `final_run.lock` (zonder wachten op een andere houder; anders wacht de
    keten verder). Ten hoogste 72 u. Een `EXIT` anders dan 0 [eigen keuze]: de keten wacht nog 60 min en neemt
-   mbert-corpus niet zolang `mbert-ops/t3.corpus-hold` bestaat (de hoofdsessie wil G4-7 dan eerst herstellen; daarna
+   mbert-corpus niet zolang `mbert-ops/t3.corpus-hold` bestaat (de hoofdsessie kan de voorgaande run dan eerst herstellen; daarna
    `t3.corpus-go`, of het holdbestand weg en weer 60 min). Tijdens het wachten doet de keten niets op een worker of in
    de bucket (in de droge run gemeten: 0 aanroepen van `gcloud` en `gsutil` tot het slot genomen was).
 3. **Setup** (mbert-corpus): `~/mbert-t3` op de commit, de venv tegen `vm.lock` en vingerafdruk `91a3c3a5f544`,
@@ -310,7 +310,7 @@ welke precisie). Zolang de keten niet loopt, kopieert niemand checkpoints naar `
 3, dus 30.000 stappen of ~2,7 u): een gestopte keten moet binnen die tijd weer lopen.
 
 **Droge run [gemeten, 22 nov, co1, nep-`gcloud`/`gsutil` met nep-workers en een nep-bucket; de datascripts en de
-tokenizerbouw echt, trainer en TPU-jobs nep met T2's echte uitslagen als basis]:** wachten op G4-7 (proces leeft, geen
+tokenizerbouw echt, trainer en TPU-jobs nep met T2's echte uitslagen als basis]:** wachten op de voorgaande job (proces leeft, geen
 `EXIT`; override terwijl het slot bezet is: blijft wachten; `EXIT 0`: neemt het slot); `EXIT 1` met holdbestand: blijft
 wachten, zonder holdbestand na de wachttijd verder; setup, data (held-out op w0 gevonden, een exacte kopie op w2 en een
 witruimtevariant op w3 ook; bewijs 0), smoke-test met hervatting en geheugen; hoofdrun met burst 1 (> 50% in 1.000
@@ -465,7 +465,7 @@ onder de 32 GiB van een v4-chip. De smoke-test meet het; grens 30 GiB (§8).
    Wil Yeb dat de keten dan stopt? (Standaard: doorlopen.)
 2. **Derde burst → de rest in float32** (§7.3, naar zijn besluit voor v2): akkoord, ook als dat dagen kost? Of dan
    eerst vragen?
-3. **Een andere `EXIT` dan 0 van G4-7** (§9.2): de keten neemt mbert-corpus na 60 minuten, tenzij `t3.corpus-hold`
+3. **Een andere `EXIT` dan 0 van de voorgaande job** (§9.2): de keten neemt mbert-corpus na 60 minuten, tenzij `t3.corpus-hold`
    bestaat. Liever alleen bij `EXIT 0` of het overridebestand?
 4. **DBRD@1024** heeft geen ruismaat uit de ablatie; ik neem die van DBRD@512 (0,016 punt, in de praktijk telt dan de
    seed-range).
@@ -477,7 +477,7 @@ onder de 32 GiB van een v4-chip. De smoke-test meet het; grens 30 GiB (§8).
 ### Amendement 1 (22 nov 2026): Yebs besluiten van 22 nov ~12:45
 
 Vastgelegd door een subagent in opdracht van de hoofdsessie, vóór elke stap op een worker: de keten `t3a1122a` wachtte
-nog op G4-7 en had op geen worker en in de bucket iets gedaan. De hoofdsessie stopt die keten en start hem opnieuw met
+nog tot mbert-corpus vrij was en had op geen worker en in de bucket iets gedaan. De hoofdsessie stopt die keten en start hem opnieuw met
 een nieuwe TAG, met deze commit als `T3_COMMIT` en als `PROTOCOL_COMMIT`. De tekst hierboven blijft staan; dit amendement
 vervangt wat het noemt. Markering als in de kop: **[Yeb]**, **[keuze hoofdsessie]** (uit de opdracht van de hoofdsessie),
 **[eigen keuze]** (van de opsteller van dit amendement), **[gemeten]**, **[afgeleid]**.
@@ -487,8 +487,8 @@ vervangt wat het noemt. Markering als in de kop: **[Yeb]**, **[keuze hoofdsessie
 
 **2. Derde burst (§14.2) [Yeb].** De rest van de training in float32, automatisch (§7.3, bevestigd; geen wijziging).
 
-**3. G4-7 eindigt niet op `EXIT 0` (§14.3) [Yeb].** Zo laten. `mbert-ops/t3.corpus-hold` staat (sinds 22 nov 00:41),
-dus T3 neemt mbert-corpus alleen na `EXIT 0` van G4-7 of met `mbert-ops/t3.corpus-go` (§9.2; geen wijziging).
+**3. Voorgaande job eindigt niet op `EXIT 0` (§14.3) [Yeb].** Zo laten. `mbert-ops/t3.corpus-hold` staat (sinds 22 nov 00:41),
+dus T3 neemt mbert-corpus alleen na `EXIT 0` of met `mbert-ops/t3.corpus-go` (§9.2; geen wijziging).
 
 **4. DBRD@1024 (§14.4) [Yeb].** Krijgt de ruismaat van DBRD@512; zo laten (geen wijziging).
 

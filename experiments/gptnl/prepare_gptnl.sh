@@ -42,7 +42,7 @@ fi
 
 cd "$HOME"
 [ -d mbert-gptnl/.git ] || git clone -q https://github.com/yhavinga/mbert-jax.git mbert-gptnl
-git -C mbert-gptnl fetch -q origin gptnl-mix
+git -C mbert-gptnl fetch -q origin main
 git -C mbert-gptnl checkout -q "$COMMIT"
 cd mbert-gptnl
 mkdir -p $WORK

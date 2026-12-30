@@ -38,7 +38,7 @@ fi
 
 cd "$HOME"
 [ -d mbert-final/.git ] || git clone -q https://github.com/yhavinga/mbert-jax.git mbert-final
-git -C mbert-final fetch -q origin final-run
+git -C mbert-final fetch -q origin main
 git -C mbert-final checkout -q "$COMMIT"
 export PYTHONDONTWRITEBYTECODE=1 TOKENIZERS_PARALLELISM=false RAYON_NUM_THREADS=1 HF_HUB_DISABLE_PROGRESS_BARS=1
 echo "$(hostname): $STEP at $(git -C mbert-final rev-parse --short HEAD), $(df -h ~ | tail -1 | awk '{print $4}') free on the disk, $(df -h /dev/shm | tail -1 | awk '{print $4}') in /dev/shm"

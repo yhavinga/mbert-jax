@@ -247,7 +247,7 @@ Gerapporteerd, beslist niet: staptijd per vorm, EVAL-curve (held-out CulturaX), 
 - **Staging:** ~15–30 min per VM (8 × 1,6 GB per worker van Hugging Face).
 - **Eén VM (mbert-mix), vijf armen na elkaar:** 5 × ~7,7 u + 5 × ~1 u + 0,5 u ≈ **44 u** (zonder A2 ~35 u).
 - **Twee VM's:** mbert-mix A, B, A2 en de evaluatie van alle vijf (3 × 7,7 + 5 × 1 ≈ 28 u), mbert-corpus C en D
-  (2 × 7,7 + staging ≈ 16 u): **~28 u** doorlooptijd (zonder A2 ~20 u). mbert-corpus pas na G4-6b; of zijn venv de
+  (2 × 7,7 + staging ≈ 16 u): **~28 u** doorlooptijd (zonder A2 ~20 u). mbert-corpus zodra die VM vrij is; of zijn venv de
   vingerafdruk van de trainer heeft en of daar nog CulturaX-bestanden staan, is niet bekeken (die VM is niet
   aangeraakt); de keten controleert het en stopt anders.
 

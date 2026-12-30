@@ -1,4 +1,4 @@
-# The 2048 phase on mbert-mix (v4-32, us-central2-b, 4 workers), from /Users/yeb/Developer/yhavinga/hammond.
+# The 2048 phase on mbert-mix (v4-32, us-central2-b, 4 workers).
 # Before: the mix run at 653,000 (its ~/logs/culturax-nl-230m-chunk1024-mix.exit with EXIT 0 on all workers),
 # setup_mbert_mask.sh done, and protocol.md in gs://t5-dutch-english-usc2/mbert/phase2048/ (written before any run).
 # One thing at a time on the TPU: every start script refuses while a trainer, an eval or a fine-tune runs.
@@ -31,5 +31,5 @@ gcloud compute tpus tpu-vm ssh mbert-mix --zone us-central2-b --worker=all --qui
 # same queue on a single-host VM (WORKERS=1 WORKER=0 bash ~/dumb_phase.sh ..., after setup_phase.sh there).
 # A second start continues: jobs with a result in $R/dumb are skipped.
 
-# 5. Decision, on the Mac, in the mbert-jax worktree of branch phase2048: DUMB and the window eval (amendment 1)
+# 5. Decision, on the Mac, in the mbert-jax checkout: DUMB and the window eval (amendment 1)
 mkdir -p /tmp/p2048-results /tmp/p2048-eval && gsutil -m cp "$R/dumb/*.json" /tmp/p2048-results/ && gsutil -m cp "$R/eval/$NAME-*.json" /tmp/p2048-eval/ && python experiments/phase2048/decide.py --results /tmp/p2048-results --eval /tmp/p2048-eval --start $NAME --output /tmp/p2048-results/decision.json && gsutil cp /tmp/p2048-results/decision.json $R/decision-$NAME.json

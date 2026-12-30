@@ -61,7 +61,7 @@ if [ -n "${PRINT_RUN_SCRIPT:-}" ]; then
   exit 0
 fi
 # Each alternative in brackets, and none whose text holds another's (LEARNINGS, 14 Nov: a pgrep pattern can find itself)
-pgrep -f '[t]rain_minimal.py|[f]inetune.py|[f]inetune_extra.py|[e]val_windows.py|[e]val_blimp_nl.py|[m]emtest.py|[v]erify_ckpt.py|[c]onvert_gcs_checkpoint.py|[t]ranslate.py|[s]ft_lora.py' > /dev/null && { echo "$(hostname): the TPU is in use"; exit 1; }
+pgrep -f '[t]rain_minimal.py|[f]inetune.py|[f]inetune_extra.py|[e]val_windows.py|[e]val_blimp_nl.py|[m]emtest.py|[v]erify_ckpt.py|[c]onvert_gcs_checkpoint.py' > /dev/null && { echo "$(hostname): the TPU is in use"; exit 1; }
 holders=$(sudo lsof -t /dev/accel* /dev/vfio/* 2>/dev/null | sort -u | tr '\n' ' ' || true)
 [ -z "${holders// /}" ] || { echo "$(hostname): the TPU is held by: $holders"; exit 1; }
 pgrep -f 'logs/t3_data[.]log 2>&1; echo EXIT' > /dev/null && { echo "$(hostname): prepare_t3.sh data still runs"; exit 1; }

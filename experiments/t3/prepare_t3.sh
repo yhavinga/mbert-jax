@@ -33,7 +33,7 @@ case $STEP in
     [ -d "$CODE/.git" ] || git clone -q https://github.com/yhavinga/mbert-jax.git "$CODE"
     if [ "$(git -C "$CODE" rev-parse HEAD)" != "$COMMIT" ]; then
       pgrep -f "$BUSY" > /dev/null && { echo "$(hostname): $CODE is at another commit and a TPU job runs: not changed"; exit 1; }
-      git -C "$CODE" fetch -q origin t3
+      git -C "$CODE" fetch -q origin main
       git -C "$CODE" checkout -q "$COMMIT"
     fi
     [ "$(git -C "$CODE" rev-parse HEAD)" = "$COMMIT" ] || { echo "$(hostname): $CODE is not at $COMMIT"; exit 1; }

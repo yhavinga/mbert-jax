@@ -1,7 +1,7 @@
 {
  "repo": "uonlp/CulturaX",
  "revision": "6a8734bc",
- "tokenizer": "/tmp/claude-1000/-home-yeb-Developer-yhavinga-hammond/aa9b793f-95b6-410b-908b-2e8a2f50ac0c/scratchpad/tok/v3a",
+ "tokenizer": "artifacts/tokenizer-v3a",
  "files": {
   "nl_part_00005": {
    "row_group": 6,

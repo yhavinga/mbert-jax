@@ -42,7 +42,7 @@ set -uo pipefail
 cd \$HOME
 # Code, venv and held-out file, as setup_fineweb2.sh does
 [ -d $CODE/.git ] || git clone -q https://github.com/yhavinga/mbert-jax.git $CODE || exit 2
-git -C $CODE fetch -q origin corpus-runs && git -C $CODE checkout -q $COMMIT || exit 2
+git -C $CODE fetch -q origin main && git -C $CODE checkout -q $COMMIT || exit 2
 gsutil -q cp gs://t5-dutch-english-usc2/mbert/corpus-runs/scripts/vm.lock gs://t5-dutch-english-usc2/mbert/phase2048/scripts/verify_ckpt.py \$HOME/ || exit 2
 cd $CODE
 if ! command -v uv > /dev/null; then curl -LsSf https://astral.sh/uv/install.sh | sh; export PATH="\$HOME/.local/bin:\$PATH"; fi

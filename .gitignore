@@ -45,9 +45,6 @@ google-cloud-cli-darwin-arm.tar.gz
 experiments/checkpoints/
 experiments/gcs/
 
-# Local-only documentation
-docs/
-
 # Databases (evaluation results, etc.)
 *.db
 

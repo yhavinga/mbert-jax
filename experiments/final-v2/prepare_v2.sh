@@ -62,7 +62,7 @@ plan_here() {  # the plan of $D, checked against PLAN_SHA256, at $SHM/plan.json
 case $STEP in
   setup)
     [ -d "$CODE/.git" ] || git clone -q https://github.com/yhavinga/mbert-jax.git "$CODE"
-    git -C "$CODE" fetch -q origin final-v2
+    git -C "$CODE" fetch -q origin main
     git -C "$CODE" checkout -q "$COMMIT"
     [ "$(git -C "$CODE" rev-parse HEAD)" = "$COMMIT" ] || { echo "$(hostname): $CODE is not at $COMMIT"; exit 1; }
     [ -x "$PY" ] || { echo "$(hostname): no $PY"; exit 1; }

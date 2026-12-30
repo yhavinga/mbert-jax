@@ -47,7 +47,7 @@ export TPU_PROCESS_ADDRESSES=localhost:8476 CLOUD_TPU_TASK_ID=0 ALLOW_MULTIPLE_L
 export HF_DATASETS_TRUST_REMOTE_CODE=1 TOKENIZERS_PARALLELISM=false JAX_COMPILATION_CACHE_DIR=\$HOME/dumbx/jaxcache PYTHONPATH=src
 cd \$HOME
 [ -d $CODE/.git ] || git clone -q https://github.com/yhavinga/mbert-jax.git $CODE || exit 2
-git -C $CODE fetch -q origin dumb-extra && git -C $CODE checkout -q $COMMIT || exit 2
+git -C $CODE fetch -q origin main && git -C $CODE checkout -q $COMMIT || exit 2
 cd $CODE
 $PY -c "import jax, flax, optax, orbax.checkpoint, transformers, pyarrow, tqdm" || { echo "$PY lacks a package of vm.lock"; exit 2; }
 mkdir -p \$HOME/dumbx/data && gsutil -q -m cp -r "$DATA/*" \$HOME/dumbx/data/ || exit 2

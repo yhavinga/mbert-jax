@@ -13,7 +13,7 @@ DBRD@1024 (gs://t5-dutch-english-usc2/mbert/dbrd1024/dumb/, where X is u15-30000
 
 --g fw2rh3-300000 runs it all on R, an earlier run of the same form, in place of G (R itself then drops out of the
 references). Its outcome, 2026-11-09: R against X DBRD +0.268 within 0.710, SICK-NL -5.195 below by more than 1.521,
-"GPT-NL schaadt" in this rule's words; the numbers of R in mbert/LEARNINGS.md (hammond), DBRD@1024 included.
+"GPT-NL schaadt" in this rule's words; the numbers of R in docs/LEARNINGS.md, DBRD@1024 included.
 """
 
 import argparse

@@ -9,7 +9,7 @@ cd "$HOME"
 [ -x mbert-jax/.venv/bin/python ] && [ -f culturax_nl_files.txt ] && [ -f heldout.parquet ] || { echo "$(hostname): run setup_mbert_mask.sh first"; exit 1; }
 [ "$(md5sum heldout.parquet | cut -d' ' -f1)" = b2f579a876d06eef40c94270537bb7af ] || { echo "$(hostname): held-out file is not the long run's"; exit 1; }
 [ -d mbert-p2048/.git ] || git clone -q https://github.com/yhavinga/mbert-jax.git mbert-p2048
-git -C mbert-p2048 fetch -q origin phase2048
+git -C mbert-p2048 fetch -q origin main
 git -C mbert-p2048 checkout -q "$COMMIT"
 gsutil -q cp "$SCRIPTS/start_phase.sh" "$SCRIPTS/eval_phase.sh" "$SCRIPTS/dumb_phase.sh" "$SCRIPTS/verify_ckpt.py" "$HOME/"
 mkdir -p ~/logs

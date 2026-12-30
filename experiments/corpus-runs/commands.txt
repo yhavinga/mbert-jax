@@ -1,10 +1,10 @@
 # The corpus runs: fineweb2-nl-230m-chunk1024-mix on mbert-corpus and mc4-nl-230m-chunk1024-mix on a v4-32 (mbert-mix,
 # after its mix run), each the command of culturax-nl-230m-chunk1024-mix (start_mix.sh in
 # gs://t5-dutch-english-usc2/mbert/masking/scripts, without its --stop-at-step) with another corpus; and DUMB of the mix
-# run's checkpoint at 300,000 on a spot v6e-8. From /Users/yeb/Developer/yhavinga/hammond.
-# Code: branch corpus-runs of github.com/yhavinga/mbert-jax at COMMIT. Scripts: $B (copies of experiments/corpus-runs/).
+# run's checkpoint at 300,000 on a spot v6e-8.
+# Code: github.com/yhavinga/mbert-jax (main) at COMMIT. Scripts: $B (copies of experiments/corpus-runs/).
 # One thing at a time on a TPU: every start script refuses while a trainer, an eval or a fine-tune runs.
-COMMIT=0d92db49330c8ee5c003e0d2c5f0bb9f4424663a
+COMMIT=e29186c02b4f9a034e275affaeaf6a3d2a1ab116
 B=gs://t5-dutch-english-usc2/mbert/corpus-runs/scripts
 
 # Held-out loss: ~/heldout.parquet is the long run's, the first 40,000 documents of CulturaX nl_part_00097 (md5 checked by
@@ -24,7 +24,7 @@ for w in 0 1 2 3; do gcloud compute tpus tpu-vm ssh mbert-corpus --zone us-centr
 # 2. Setup, detached: code at COMMIT, venv, held-out file, this host's share. Measured on mbert-corpus on 2-3 Nov: 45 files, 36,825,317
 # or 36,825,318 documents and 37.3 GB per host (the 4 sum to 147,301,270); 20 minutes of staging per host, 41 on a host
 # slowed by an interrupted first attempt (the boot disk writes ~27 MB/s); afterwards 46-47 GB used, ~50 GB free.
-# Done on mbert-corpus at faee7bd, whose trainer is that of COMMIT: run it again only to record COMMIT on the VMs.
+# Done on mbert-corpus at 5c19ef4, whose trainer is that of COMMIT: run it again only to record COMMIT on the VMs.
 # A second run keeps what is staged (then it takes a minute or two, e.g. to check out a new COMMIT).
 # Ready when each ~/setup_fineweb2.log ends in EXIT 0; the shares: gsutil cat gs://t5-dutch-english-usc2/mbert/corpus-runs/shares/fineweb2-w*.json
 gcloud compute tpus tpu-vm ssh mbert-corpus --zone us-central2-b --worker=all --quiet --command="gsutil -q cp $B/setup_fineweb2.sh ~/ && (COMMIT=$COMMIT setsid nohup bash -c 'bash ~/setup_fineweb2.sh > ~/setup_fineweb2.log 2>&1; echo EXIT \$? >> ~/setup_fineweb2.log' > /dev/null 2>&1 < /dev/null &)" < /dev/null
@@ -47,8 +47,8 @@ gcloud compute tpus tpu-vm ssh mbert-corpus --zone us-central2-b --worker=all --
 # Across regions per start: 0.92 GB of params (read in place with --params-only, the optimizer state stays behind), the
 # 68 MB held-out file, scripts and results. After a preemption: create the VM again and repeat 2 to 4; done jobs are skipped.
 gsutil -q stat gs://t5-dutch-english-usc2/mbert/culturax-nl-230m-chunk1024-mix/ckpt_keep/300000/commit_success.txt && echo ready
-# 1. The VM, only through the guard of tpu.py (spot)
-HAMMOND_BUCKET=t5-dutch-english-use1 .venv/bin/python training/tpu.py up --accelerator v6e-8 --zone us-east1-d --name mbert-dumb-mix --wait
+# 1. Provision the spot v6e-8 TPU VM
+gcloud compute tpus tpu-vm create mbert-dumb-mix --zone=us-east1-d --accelerator-type=v6e-8 --version=v2-alpha-tpuv6e --spot
 # 2. HF token through stdin
 gcloud compute tpus tpu-vm ssh mbert-dumb-mix --zone us-east1-d --worker=0 --quiet --command='mkdir -p ~/.cache/huggingface; umask 077; cat > ~/.cache/huggingface/token' < ~/.cache/huggingface/token
 # 3. Setup, conversion, held-out check and the 6 fine-tunes, detached. Estimate, not measured on a v6e: ~5 minutes
@@ -76,6 +76,6 @@ gcloud compute tpus tpu-vm ssh mbert-mix --zone us-central2-b --worker=all --qui
 # mbert-mix first, e.g. the 2048 phase, is done). 2.21 passes over mC4 nl: each host starts its next pass on its own when
 # its share runs out (seed 42 + pass for the order of its files, the shuffle buffer and the window of pieces), at other
 # steps than the others, which is safe (tests/test_multihost.py, test_shares_of_other_sizes_...). A resume in any pass
-# continues with the next batch, also from a checkpoint on the last batch of a pass (fixed in 65fa609).
+# continues with the next batch, also from a checkpoint on the last batch of a pass (fixed in af2153a).
 gcloud compute tpus tpu-vm ssh mbert-mix --zone us-central2-b --worker=all --quiet --command='bash ~/start_mc4.sh' < /dev/null
 # Progress: gsutil cat $R4/logs/w<N>.log | grep -ao "^Step.*\|EVAL step=.*\|Completed epoch.*" | tail

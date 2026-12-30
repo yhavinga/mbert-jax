@@ -23,7 +23,7 @@ while read -r f; do [ -s "$f" ] || { echo "$(hostname): missing $f of ~/culturax
 free_gb=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
 [ "$free_gb" -ge 6 ] || { echo "$(hostname): $free_gb GB free on the boot disk, the mix needs ~2.5 GB and a margin"; exit 1; }
 [ -d "$CODE/.git" ] || git clone -q https://github.com/yhavinga/mbert-jax.git "$CODE"
-git -C "$CODE" fetch -q origin flan-decay
+git -C "$CODE" fetch -q origin refs/tags/exp/flan-decay
 git -C "$CODE" checkout -q "$COMMIT"
 mkdir -p ~/logs ~/flan_decay
 cd "$CODE"

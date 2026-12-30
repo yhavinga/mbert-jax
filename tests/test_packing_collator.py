@@ -1085,7 +1085,7 @@ def _digest(collated):
 
 
 def test_uniform15_collates_to_the_bytes_of_the_collator_before_the_flag(mock_tokenizer):
-    """The digest was computed with packing.py of cabf5d4, the code of the running long run."""
+    """The digest was computed with packing.py of 813eafb, the code of the running long run."""
     np.random.seed(42)
     collator = PackedMLMDataCollator(_masking_tokenizer(mock_tokenizer), mlm_probability=0.15)
     batches = [collator(_packed_batch(seed=seed)) for seed in range(3)]
@@ -1519,7 +1519,7 @@ def test_decay_web_tokens_get_the_draws_of_packed_mlm_collator():
     assert collator.decay_stats()["web_masked_rate"] == pytest.approx(masked_web / maskable_web)
 
 
-# The digests of the default route, computed with packing.py of 9bdde82 (before the decay route existed)
+# The digests of the default route, computed with packing.py of 917d7f3 (before the decay route existed)
 GOLDEN_DEFAULT_STREAMING = "622a6033f73089b9bd084fe9c0a9f6288535a0f5d1b4ec5f688404b7edb07c94"
 GOLDEN_DEFAULT_PIECES = "24cbaa47fa0806e922c571d945089df90e63248edc792f673a6dfb3c86af00ce"
 GOLDEN_DEFAULT_LOCAL_FILES = "5c599267ad3ebd0f5afa10991cfd4f30cda91e122ac2863be532b89afc672f55"

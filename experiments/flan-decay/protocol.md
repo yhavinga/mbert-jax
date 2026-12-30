@@ -3,9 +3,9 @@
 Status: written on 2026-11-07, before any run of arm F (smoke tests aside). Changes after the real run of F has
 started are added below under "Amendments", dated, and never replace the text above them.
 
-Design: `mbert/designs/flan-decay.md` in the hammond repo (2026-11-03), sections 2, 3, 4 and 6. This protocol builds
+Design: `docs/designs/flan-decay.md` (2026-11-03), sections 2, 3, 4 and 6. This protocol builds
 only what arm F needs; the deviations from the design are listed at the end, with the reason for each.
-Code: branch `flan-decay` of mbert-jax, at the commit `COMMIT` of `commands.txt` (the commit `setup_flan.sh`,
+Code: tag `exp/flan-decay` of mbert-jax, at the commit `COMMIT` of `commands.txt` (the commit `setup_flan.sh`,
 `start_flan.sh` and `eval_zeroshot.sh` check out).
 Scripts: `gs://t5-dutch-english-usc2/mbert/flan-decay/scripts/` (= `experiments/flan-decay/` of that commit).
 Outputs: `gs://t5-dutch-english-usc2/mbert/flan-decay/`.
@@ -29,7 +29,7 @@ better Dutch encoder than the same decay with web text only?
 | F | S + 20,000 steps of web text at 5% and FLAN at 10% of the tokens, answers masked | `flan-F` | `gs://t5-dutch-english-usc2/mbert/flan-decay/flan-F/ckpt/20000` |
 | C | S + 20,000 steps at 15% single tokens (arm C of the 2048 phase); a free extra | `p2048-u15-C1024` | `gs://t5-dutch-english-usc2/mbert/phase2048/p2048-u15-C1024/ckpt/20000` |
 
-W already exists: `experiments/anneal/start_anneal.sh S uniform15 uniform5 u15` (branch `anneal`, commit 9bdde82,
+W already exists: `experiments/anneal/start_anneal.sh S uniform15 uniform5 u15` (tag `exp/anneal`, commit 917d7f3,
 recorded in its `start.txt`), on mbert-corpus. F is W with other data and another collator, and nothing else
 (`start_flan.sh` holds W's command but for `--masking` and `--data-files-list`):
 

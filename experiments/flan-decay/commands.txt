@@ -1,10 +1,10 @@
-# Arm F of the FLAN-decay proof on mbert-corpus (v4-32, us-central2-b, 4 workers), from /Users/yeb/Developer/yhavinga/hammond.
-# Protocol: protocol.md, copied to $R before any run. Code: branch flan-decay of github.com/yhavinga/mbert-jax at COMMIT
+# Arm F of the FLAN-decay proof on mbert-corpus (v4-32, us-central2-b, 4 workers).
+# Protocol: protocol.md, copied to $R before any run. Code: tag exp/flan-decay of github.com/yhavinga/mbert-jax at COMMIT
 # (each script checks it out in ~/mbert-flan); scripts: $B (copies of experiments/flan-decay/ of that commit).
 # One thing at a time on the TPU: start_flan.sh and eval_zeroshot.sh refuse while a trainer, an eval or a fine-tune runs.
 # The builder (step 2) uses the CPU only and may run while arm W (anneal-u15-uniform5) still trains.
 # Wall times are estimates (protocol.md, "Estimates"), not measured for F.
-COMMIT=bd6ddca909168bd4fb1dc9cd1cc748bb861a53c5
+COMMIT=4632168f4ea0455dd4bcf39cc9e89581babf5e01
 R=gs://t5-dutch-english-usc2/mbert/flan-decay
 B=$R/scripts
 S=gs://t5-dutch-english-usc2/mbert/culturax-nl-230m-chunk1024/ckpt_keep/653000
@@ -13,7 +13,7 @@ C=gs://t5-dutch-english-usc2/mbert/phase2048/p2048-u15-C1024/ckpt/20000
 F=$R/flan-F/ckpt/20000
 PY='$HOME/mbert-dumb/.venv/bin/python'
 
-# 0. From the Mac, in a checkout of branch flan-decay at COMMIT (git rev-parse HEAD prints COMMIT): scripts and protocol
+# 0. From the Mac, in a checkout of tag exp/flan-decay at COMMIT (git rev-parse HEAD prints COMMIT): scripts and protocol
 # into the bucket, before any run
 gsutil -m cp experiments/flan-decay/setup_flan.sh experiments/flan-decay/start_flan.sh experiments/flan-decay/eval_zeroshot.sh experiments/flan-decay/protocol.md experiments/flan-decay/commands.txt $B/ && gsutil cp experiments/flan-decay/protocol.md $R/protocol.md
 

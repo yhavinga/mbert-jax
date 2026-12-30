@@ -22,7 +22,7 @@ pgrep -f '[t]rain_minimal.py|[e]val_windows.py|[e]val_zeroshot_mlm.py|[f]inetune
 gsutil -q stat "$ckpt/commit_success.txt" || { echo "$(hostname): $ckpt has no commit_success.txt"; exit 1; }
 [ -x "$PY" ] || { echo "$(hostname): no $PY"; exit 1; }
 [ -d "$CODE/.git" ] || git clone -q https://github.com/yhavinga/mbert-jax.git "$CODE"
-git -C "$CODE" fetch -q origin flan-decay
+git -C "$CODE" fetch -q origin refs/tags/exp/flan-decay
 git -C "$CODE" checkout -q "$COMMIT"
 mkdir -p ~/logs
 rm -f ~/logs/zeroshot_$name.exit

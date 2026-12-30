@@ -16,7 +16,7 @@
 set -euo pipefail
 [ $# = 2 ] || { echo "usage: COMMIT=<commit> bash start_flan.sh START_CKPT START_MASKING"; exit 1; }
 START_CKPT=${1%/}; START_MASKING=$2
-COMMIT=${COMMIT:?set COMMIT to the commit of the flan-decay branch}
+COMMIT=${COMMIT:?set COMMIT to the commit of tag exp/flan-decay}
 
 # The schedule of arm W
 STEPS=20000
@@ -42,7 +42,7 @@ pgrep -f '[t]rain_minimal.py|[e]val_windows.py|[e]val_zeroshot_mlm.py|[f]inetune
 while read -r f; do [ -s "$f" ] || { echo "$(hostname): missing $f of $DATA_FILES"; exit 1; }; done < "$DATA_FILES"
 [ "$(md5sum ~/heldout.parquet | cut -d' ' -f1)" = b2f579a876d06eef40c94270537bb7af ] || { echo "$(hostname): held-out file is not the long run's"; exit 1; }
 [ -d "$CODE/.git" ] || git clone -q https://github.com/yhavinga/mbert-jax.git "$CODE"
-git -C "$CODE" fetch -q origin flan-decay
+git -C "$CODE" fetch -q origin refs/tags/exp/flan-decay
 git -C "$CODE" checkout -q "$COMMIT"
 
 # S's masking is in the identity of its data state, next to its checkpoints; absent means uniform15

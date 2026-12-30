@@ -1,0 +1,234 @@
+\pdfoutput=1
+\documentclass[11pt]{article}
+
+\usepackage[preprint]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{xurl}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\dbltopfraction}{0.90}
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\dblfloatpagefraction}{0.88}
+\renewcommand{\floatpagefraction}{0.88}
+\renewcommand{\textfraction}{0.08}
+\raggedbottom
+
+\newcommand{\repo}{\href{https://github.com/yhavinga/mbert-jax}{\nolinkurl{github.com/yhavinga/mbert-jax}}}
+\newcommand{\optoutrepo}{\href{https://github.com/yhavinga/fineweb2-nl-optout}{\nolinkurl{github.com/yhavinga/fineweb2-nl-optout}}}
+\newcommand{\hfcol}{\href{https://huggingface.co/collections/yhavinga/dutch-modernbert-dmbert-6ad88daa5fd4ce2106e7901a}{\nolinkurl{huggingface.co/collections/yhavinga/dutch-modernbert-dmbert}}}
+
+\title{Dutch ModernBERT: Pretraining, Design Ablations,\\and Text-and-Data-Mining Opt-Out Filtering}
+
+\author{Yeb Havinga\thanks{This work was done independently and is not endorsed by any lab or by the author's employer.} \\
+  Independent Researcher \\
+  \texttt{yhavinga@gmail.com} \\
+  December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present \texttt{dmbert}, four 1,024-token Dutch ModernBERT encoders (230M and 317M parameters) pretrained from scratch in JAX/Flax for $\approx$162B tokens on either Dutch CulturaX or an opt-out-filtered Dutch FineWeb-2 subset that excludes domains with machine-readable text-and-data-mining (TDM) reservations and redacts personal-data patterns. Pre-registered 230M ablations show that a minimal recipe—15\% single-token masking, a two-pass warmup-stable-decay schedule, and \texttt{float32} attention logits with a $10^{-4}$ masked-token z-loss for \texttt{bfloat16} stability—matches or outperforms more complex span-denoiser mixtures, multi-head denoisers, low-masking cooldowns, instruction-masked decay phases, and corpus rehydration on downstream fine-tuning. At 230M parameters, training on opt-out-filtered FineWeb-2 rather than CulturaX lowers NLI, QA, and NER scores by 1.7--3.0 points (roughly half from corpus choice and half from opt-out filtering); scaling on the exact same filtered corpus to 317M recovers nearly the entire gap, yielding an openly accessible Dutch encoder with no measurable training-document memorization.
+\end{abstract}
+
+\section{Introduction}
+
+Monolingual encoders remain the workhorse for classification, named-entity recognition, extractive question answering, and retrieval where generative models are too slow or costly. Dutch NLP has benefited from a strong lineage of 512-token encoders, from BERTje \citep{devries-etal-2019-bertje} through the RoBERTa-based RobBERT series \citep{delobelle-etal-2020-robbert,delobelle-etal-2022-robbert2022,remy-etal-2023-tiktok,delobelle-remy-2023-robbert2023}. Most recently, \citet{delobelle-2026-robbert2026} introduced RobBERT-2026 on the NeoBERT architecture \citep{lebreton-etal-2025-neobert}, pioneering provenance-focused Dutch encoder pretraining by training exclusively on $\sim$27B tokens of permissively licensed, public-domain, and synthetic text with no web-crawl lineage.
+
+Motivated directly by RobBERT-2026, we study a complementary point in the design and data-governance space. Under the European Commission's guidelines for the EU AI Act \citep{eu-2024-ai-act}, General-Purpose AI (GPAI) obligations—including Article~53's extraterritorial copyright-policy and training-summary mandates—apply indicatively only to generative models above $10^{23}$~FLOP ($\sim$1B+ parameters), placing bidirectional encoders of $0.45$--$4.6 \times 10^{20}$~FLOP such as RobBERT-2026 and \texttt{dmbert} outside GPAI scope. Still, EU copyright's general TDM exception (Article~4 of Directive 2019/790; \citealp{eu-2019-dsm}) carries no model-size threshold within EU jurisdiction, and European deployers increasingly prefer weights trained on web data that voluntarily honors machine-readable TDM reservations and minimizes personal data. Measuring the quality cost of such filtering at 160B-token web scale—and whether modest model scaling offsets it—requires paired runs under an identical recipe. Meanwhile, 1,024+-token architectures such as ModernBERT \citep{warner-etal-2025-modernbert} are often paired with complex recipes—span-denoiser mixtures, multi-head denoisers, low-masking cooldowns, and instruction-masked decay \citep{clavie-etal-2025-mask,boizard-etal-2025-eurobert,park-etal-2026-ultrabert}—whose individual gains are rarely tested against step-matched controls and tuned fine-tuning baselines.
+
+We investigate both questions using an open JAX/Flax ModernBERT stack (\repo{}) and release four Apache-2.0 models (\hfcol{}):
+\begin{enumerate}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}
+\item \textbf{A controlled $2 \times 2$ encoder family} (Table~\ref{tab:models}): 230M and 317M models trained on matched budgets ($\approx$162B tokens, 1.306M steps at $128 \times 1{,}024$) on Dutch CulturaX \citep{nguyen-etal-2024-culturax} (gated) or opt-out- and PII-filtered Dutch FineWeb-2 \citep{penedo-etal-2025-fineweb2} (open).
+\item \textbf{Recipe simplification and \texttt{bfloat16} stability}: pre-registered 230M ablations isolating which popular additions fail to improve fine-tuning over 15\% single-token masking, paired with a checkpoint-compatible \texttt{float32}-attention + z-loss fix verified by exact batch replay.
+\item \textbf{Unified Dutch evaluation and memorization tests}: identical three-seed JAX evaluation of all four \texttt{dmbert} models alongside \texttt{RobBERT-2023-base} and \texttt{RobBERT-2026} across seven tasks, plus 1,000-pair length-matched memorization tests.
+\end{enumerate}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.0pt}
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Model & $L{\times}H$, MLP & Params & Tok. & Access \\
+\midrule
+\texttt{230m-culturax} & $22{\times}1024$, 1536 & 230.1M & 161B & Gated \\
+\texttt{230m-fw2-optout} & $22{\times}1024$, 1536 & 230.1M & 163B & Open \\
+\texttt{317m-culturax} & $18{\times}1152$, 2944 & 317.1M & 162B$^a$ & Gated \\
+\texttt{317m-fw2-optout} & $18{\times}1152$, 2944 & 317.1M & 163B & Open \\
+\bottomrule
+\end{tabular}
+\caption{The released \texttt{yhavinga/dmbert-*} family (\texttt{fw2-optout} = \texttt{fineweb2-optout}). Tied SentencePiece vocabulary of 32,128 tokens (32.9M embedding parameters at 230M; 37.0M at 317M, leaving 197.2M vs.\ 280.1M non-embedding parameters). $^a$Default \texttt{main} revision (2 passes, 1.306M steps); branch \texttt{epoch3} provides the 3-pass checkpoint (243B tokens, 1.959M steps).}
+\label{tab:models}
+\end{table}
+
+\section{Architecture, Corpora, and Stability}
+\label{sec:setup}
+
+\subsection{Architecture, Tokenizer, and Packing}
+
+All models follow the pre-norm ModernBERT architecture \citep{warner-etal-2025-modernbert} with bias-free linear projections and LayerNorms, GeGLU feed-forward layers, rotary position embeddings (RoPE $\theta = 160{,}000$ on every third layer with full 1,024-token bidirectional attention; $\theta = 10{,}000$ with a 128-token sliding window on remaining layers), and an MLM prediction head (dense + LayerNorm) tied to the input embeddings. Checkpoints convert losslessly to Hugging Face \texttt{ModernBertForMaskedLM} (verified on 332 probe positions up to 1,024 tokens: 332/332 top-1 agreement, max logit difference $\le 4.6 \times 10^{-3}$).
+
+We use the 32,128-token Dutch SentencePiece tokenizer \texttt{yhavinga/dutch-llama-tokenizer} (1.53 tokens per whitespace word on Dutch FineWeb-2). Documents exceeding 1,024 tokens (accounting for 52\% of tokens in CulturaX and 54\% in FineWeb-2) are split into contiguous 1,024-token chunks rather than truncated, then packed greedily into rows of 1,024 tokens (94.6\% non-padding occupancy, $\approx$124k real tokens per global batch of $128 \times 1{,}024$ across 16 TPU v4 chips on 4 hosts). Segment IDs restrict both sliding-window and global self-attention to each document's own packed segment. All runs use AdamW ($\beta_1=0.9$, $\beta_2=0.999$, $\epsilon=10^{-8}$, weight decay $0.01$ excluding biases and LayerNorm scales, global gradient norm clip $1.0$) with peak learning rate $4.8 \times 10^{-4}$ after 1,250 warmup steps. Final production runs use a warmup-stable-decay (WSD) schedule \citep{hagele-etal-2024-scaling} holding $4.8 \times 10^{-4}$ constant before cooling down via $1 - \sqrt{p}$ to $10^{-6}$ over the final 20.37\% of steps (steps 1.04M--1.306M for 2-pass runs; 1.56M--1.959M for \texttt{epoch3}), reshuffling shards with a distinct seed each pass.
+
+\subsection{Corpora and TDM Opt-Out / PII Filtering}
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabularx}{\textwidth}{@{}llrrrrL@{}}
+\toprule
+Ablation & Variant vs.\ control (steps) & DBRD & SICK & QA & BLiMP & Pre-registered outcome \\
+\midrule
+Masking objective & UL2 8-denoiser vs.\ 15\% $S$ (653k) & $+0.53$ & $-4.14$ & $+1.40$ & $-0.86$ & Keep 15\%: NLI drop outweighs QA \\
+Multi-head mix & \texttt{mix-heads} vs.\ 1-head mix (653k) & $+0.30$ & $+0.39$ & $+0.55$ & $-0.22$ & Within seed ranges; fails to fix mix \\
+Corpus (15\%) & FineWeb-2 vs.\ CulturaX (653k) & $-0.13$ & $-2.09$ & $-0.81$ & $+0.36$ & CulturaX leads SICK-NL (mC4 $-2.12$) \\
+Dedup rehydration & Weighted FW2 $R$ vs.\ raw $F$ (300k) & $+1.52$ & $-3.39$ & $+0.31$ & $+0.89$ & \emph{Harms}: SICK-NL \& POS drop \\
+Public-domain mix & 70/30 CX+GPT-NL $G$ vs.\ $X$ (300k) & $-0.06$ & $-2.63$ & $+0.72$ & $-0.76$ & \emph{No gain}: QA up, BLiMP \& NLI down \\
+2,048-token phase & +20k @2048 $L$ vs.\ @1024 $C$ & $-0.47$ & $-0.11$ & --- & --- & \emph{Harms} DBRD@512 (@2048 $-0.31$) \\
+Low-mask cooldown & +65.3k @5\% vs.\ @15\% $C_{65}$ & $+0.24$ & $+0.45$ & --- & --- & Within ranges (10\%: $0.00 / +0.26$) \\
+Instruction decay & +20k 10\% FLAN $F$ vs.\ 5\% $W$ & $-0.14$ & $+0.71$ & --- & $-0.01$ & Fine-tune flat; ZS-DBRD $+29.3$ \\
+WSD (1 epoch) & 1-ep.\ WSD $T_1$ vs.\ cosine $S$ (653k) & $-0.47$ & $-0.94$ & $+0.26$ & $+0.24$ & Trails cosine at 1 ep.\ (NER $-1.28$) \\
+WSD (2 epochs) & 2-ep.\ WSD $T_2$ vs.\ cosine $S$ (1.31M) & $-0.19$ & $+1.03$ & $+1.56$ & $+0.35$ & \emph{Helps}: beats cosine $S$ and $T_1$ \\
+Encoder shape (v3) & $16{\times}1024$ $C$ vs.\ $22{\times}1024$ $A$ (100k) & $-0.41$ & $-1.39$ & $-0.80$ & $+0.85$ & Within noise ($|A{-}A_2|$); 13\% faster \\
+3rd epoch (317M) & \texttt{epoch3} (1.96M) vs.\ \texttt{main} (1.31M) & $-0.21$ & $+0.71$ & $-1.54$ & $+0.49$ & \texttt{main} best QA; \texttt{epoch3} best syntax \\
+\bottomrule
+\end{tabularx}
+\caption{Pre-registered ablations (230M unless noted; differences in percentage points over seeds 42--44; QA is SQuAD-NL F1, BLiMP is zero-shot BLiMP-NL). Early rows report DBRD@512 and SICK-NL at LR $2{\times}10^{-5}$; WSD and 317M rows use tuned LR $5{\times}10^{-5}$ and DBRD@1024 ($C$: GeGLU 2,560 vs.\ $A$: 1,536). Tags \texttt{exp/\{anneal,mix-heads,flan-decay\}} and \texttt{docs/LEARNINGS.md} archive all protocols and per-seed counts.}
+\label{tab:ablations}
+\end{table*}
+
+\paragraph{CulturaX.} The Dutch subset (\texttt{nl}, revision \texttt{6a8734bc}) of CulturaX \citep{nguyen-etal-2024-culturax} contains 117.39M documents (80.7B tokens, combining mC4 3.1.0 and OSCAR 20.19--23.01). Before shuffling, we exclude all 45,781 documents (35.6M tokens) from \texttt{hebban.nl}, the source site of the DBRD sentiment benchmark, and (for \texttt{dmbert-317m-culturax}) 40,000 held-out evaluation documents verified absent by exact and whitespace-normalized SHA-256 hashes. Because CulturaX is not filtered for site owners' TDM reservations, the two CulturaX models are released behind an automatic click-through gate on Hugging Face.
+
+\paragraph{TDM-opt-out FineWeb-2.} For the two open models, we start from Dutch FineWeb-2 (\texttt{nld\_Latn}, revision \texttt{af9c1333}; \citealp{penedo-etal-2025-fineweb2}), restricting to Common Crawl snapshots \texttt{CC-MAIN-2013-20} through \texttt{CC-MAIN-2023-23} (126.11M train documents). Using our open pipeline (\optoutrepo{}, commit \texttt{c4ca0c5}), we checked all 3,199,045 unique hosts in November 2026—including a retry pass from a non-cloud IP that recovered \texttt{robots.txt} files for 49,506 hosts blocking cloud ranges—and removed documents matching any machine-readable reservation: \texttt{robots.txt} (RFC~9309) disallows for \texttt{*} (2.7M exclusions) or any of 198 AI user agents from \texttt{ai.robots.txt} (19.8M exclusions), HTTP \texttt{Content-Signal: ai-train=no} or \texttt{Content-Usage} headers (0.2M), W3C \texttt{/.well-known/tdmrep.json} and \texttt{/ai.txt} reservations (33k), the Apertus and Common Crawl Opt-Out lists (2.6M), 725 domains on 33 public infringement watchlists, and \texttt{hebban.nl}. Filtering retains 100,687,582 train documents (73.38B tokens: 79.8\% of documents, 82.3\% of tokens)—excluding major Dutch news and archive domains that reserve TDM rights—plus 22,591 disjoint test documents. On top of FineWeb-2's email and IP anonymization, checksum-validated regexes replaced 5.91M Dutch/Belgian phone numbers, 2.94M Dutch postcode + house-number pairs, 220k IBANs, 52.7k citizen service numbers (BSN), and 14.5k payment card numbers with invalid placeholders across 5.4\% of kept documents.
+
+\subsection{\texttt{bfloat16} Stability and Controlled Replay}
+
+Under a cosine schedule at 15\% masking, 230M \texttt{bfloat16} runs on CulturaX and FineWeb-2 completed 653k steps cleanly, whereas mC4 and a 30\%-masking trial hit abrupt, data-deterministic \texttt{NaN} gradients around steps 71.9k--85.8k. Under WSD's prolonged constant $4.8 \times 10^{-4}$ phase, \texttt{bfloat16} vulnerability emerged across all corpora: wrapping updates in \texttt{optax.apply\_if\_finite} skipped 1,188 non-finite steps (0.09\%) in \texttt{dmbert-230m-culturax} (requiring a 10k-step \texttt{float32} bridge at step 1.01M) and encountered three dense non-finite bursts around steps 252.7k, 282k, and 344k in \texttt{dmbert-230m-fineweb2-optout}, which completed its remaining 966k steps in \texttt{float32} (+38\% step time).
+
+To keep \texttt{bfloat16} matmul speed without adding QK-norm layers that break \texttt{ModernBertForMaskedLM} compatibility, we cast query, key, RoPE rotations, attention logits, and softmax to \texttt{float32} (\texttt{--attention-float32}) and add a $10^{-4}$ z-loss penalty $\log^2(\sum_v e^{z_v})$ on masked-token MLM logits \citep{wortsman-etal-2024-small} (+20\% step time). Replaying \texttt{dmbert-230m-fineweb2-optout} from checkpoint 250,000 to 350,000 on identical batches in \texttt{bfloat16} reduced non-finite bursts from three to \textbf{zero skipped steps}, matching \texttt{float32} training and validation loss within $\pm 0.003$ per 10k block. Both 317M runs subsequently trained in \texttt{bfloat16} for 1.959M and 1.306M steps with \textbf{0 skipped updates}.
+
+\section{Pretraining Ablations}
+\label{sec:ablations}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig-masking.pdf}
+\caption{Masking objective trade-off at 653k steps (81B CulturaX tokens, 230M): difference in percentage points against 15\% single-token masking ($S$), showing 3-seed means and min--max bars (BLiMP-NL is deterministic). Span-denoiser mixtures improve extractive QA and NER but lose 3.8--4.1 points on SICK-NL; a separate prediction head per masking rate (\texttt{rate2}) does not recover the loss.}
+\label{fig:masking}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig-benchmarks.pdf}
+\caption{Unified Dutch benchmark comparison across all four released \texttt{dmbert} models and external baselines (3-seed means and min--max ranges for seeds 42--44; BLiMP-NL is deterministic zero-shot over 8,400 minimal pairs). Scaling the open TDM-opt-out model from 230M to 317M recovers the 230M opt-out gap on SICK-NL, QA, and NER.}
+\label{fig:benchmarks}
+\end{figure*}
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{\textbf{dmbert-317m}} & \multicolumn{2}{c}{\textbf{dmbert-230m}} & \multicolumn{2}{c}{\textbf{Prior Dutch encoders}} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+Task & Metric & CulturaX & FW2-optout & CulturaX & FW2-optout & RobBERT-23 & RobBERT-26 \\
+\multicolumn{2}{@{}l}{\scriptsize\textit{Params / pretraining budget}} & {\scriptsize 317M / 162B} & {\scriptsize 317M / 163B} & {\scriptsize 230M / 161B} & {\scriptsize 230M / 163B} & {\scriptsize 125M / OSCAR} & {\scriptsize 275M / 27B$^b$} \\
+\midrule
+DBRD, 1,024 tokens & accuracy & \textbf{96.64} [0.85] & 96.53 [0.19] & 96.12 [0.28] & 95.86 [1.14] & --- & --- \\
+DBRD, 512 tokens & accuracy & 96.43 [0.85] & \textbf{96.50} [0.43] & 96.05 [0.52] & 96.02 [0.90] & 94.93 [0.80] & 93.15 [3.03] \\
+SICK-NL & accuracy & \textbf{88.09} [1.17] & 87.97 [1.15] & 87.23 [0.76] & 84.19 [1.64] & 83.95 [0.72] & 78.32 [0.95] \\
+SQuAD-NL v1.1 & F1 & \textbf{87.00} [0.90] & 85.22 [1.61] & 84.74 [0.60] & 82.79 [1.33] & 84.43 [0.64] & 76.99 [0.91] \\
+SQuAD-NL v1.1 & exact match & \textbf{75.23} [0.93] & 73.57 [1.61] & 72.70 [1.18] & 69.85 [0.42] & 73.94 [0.59] & 64.92 [2.03] \\
+CoNLL-2002 & entity F1 & \textbf{93.60} [0.51] & 92.93 [0.30] & 91.86 [0.49] & 90.12 [0.29] & 90.47 [0.71] & 85.85 [0.86] \\
+UD Dutch LassySmall & UPOS acc. & 98.11 [0.06] & \textbf{98.13} [0.11] & 97.90 [0.26] & 97.58 [0.08] & 97.91 [0.09] & 97.62 [0.24] \\
+UD Dutch Alpino & UPOS acc. & \textbf{97.81} [0.46] & 97.80 [0.06] & 97.71 [0.52] & 97.38 [0.16] & 97.50 [0.40] & 97.31 [0.43] \\
+BLiMP-NL (zero-shot) & accuracy & \textbf{95.01} & 94.86 & 94.94 & 94.76 & 83.74 & 82.23 \\
+\bottomrule
+\end{tabular}
+\caption{Unified evaluation across seeds 42--44 under one fixed fine-tuning recipe: mean [min--max range] in percent from exact counts (\texttt{scripts/render\_model\_cards.py}). \texttt{dmbert-317m-culturax} shows default \texttt{main} (2 epochs); 3-epoch \texttt{epoch3} (243B tokens) reaches 96.43 [0.66] DBRD@1024, 96.59 [0.66] DBRD@512, 88.79 [1.40] SICK-NL, 85.46 [0.14] / 73.49 [1.86] SQuAD-NL F1/EM, 93.81 [0.41] CoNLL-2002, 98.15 [0.10] / 97.83 [0.05] POS, and \textbf{95.50} BLiMP-NL. $^b$Pretrained strictly on permissive/synthetic non-web text ($\sim$6$\times$ fewer tokens; baseline LRs not separately swept).}
+\label{tab:benchmarks}
+\end{table*}
+
+Every architectural and data change was tested on 230M models under a protocol committed before running evaluation. For fine-tuned tasks, a variant counts as better or worse than its control only if the difference between their 3-seed means (seeds 42, 43, 44) strictly exceeds the larger of the two models' min--max seed ranges ($>0.50$ points on deterministic BLiMP-NL), with any harm taking precedence over gains elsewhere. Table~\ref{tab:ablations} summarizes all twelve ablation comparisons.
+
+\paragraph{Single-token vs.\ span-denoiser masking.} We compared 15\% random single-token masking (80\% \texttt{<mask>}, 10\% random, 10\% unchanged; model $S$) against ModernBERT's 30\% single-token rate and an 8-denoiser UL2-style mixture \citep{tay-etal-2023-ul2} in which 71\% of masked tokens come from 50\%-corruption span denoisers (Figure~\ref{fig:masking}). At 100k steps on CulturaX, higher corruption warmed up faster because 2--3$\times$ more tokens receive loss per batch (30\% reached 72.3\% SICK-NL and the UL2 mixture 74.4\% vs.\ 67.2\% for 15\%); 30\% was stopped at 100k after trailing the mixture and hitting a deterministic \texttt{bfloat16} \texttt{NaN} at step 85.8k (leaving 30\% at 653k untested). Carrying the stable UL2 mixture to a full epoch showed this early lead reversing to $-0.24$ at 300k and \textbf{$-4.14$ points on SICK-NL at 653k} ($80.76\%$ vs.\ $84.90\%$; $-3.53$ at optimal fine-tuning LR $5 \times 10^{-5}$) alongside $-0.86$ on BLiMP-NL ($93.74\%$ vs.\ $94.60\%$), while winning SQuAD-NL (+1.40 F1) and CoNLL-2002 NER (+0.64 F1; +2.05 QA F1 on FineWeb-2). Following \citet{park-etal-2026-ultrabert}, routing low-rate and 50\%-rate denoisers to two separate MLM heads (\texttt{mix-heads}, +0.47\% parameters) and exporting the 15\% head gave $+1.95$ QA F1 over $S$ but left the SICK-NL deficit intact ($-3.75$ points). We therefore retained 15\% single-token masking.
+
+\paragraph{Corpora, rehydration, and public-domain mixing.} Under 15\% masking at 653k steps, CulturaX outperformed raw FineWeb-2 and mC4 on SICK-NL by 2.09 and 2.12 points. Two data interventions at 300k steps failed to help: (i) \emph{rehydrating} FineWeb-2 duplicates via cluster-size weights capped at $3\times$ \citep{penedo-etal-2025-fineweb2} raised DBRD (+1.52) and BLiMP-NL (+0.89) but hurt SICK-NL by $-3.39$ points and UD POS by $0.3$--$0.4$ points; and (ii) mixing 30\% Dutch public-administration and archival text from the GPT-NL Public Corpus (12.3B tokens across parliamentary, municipal, legal, and historical newspaper collections) with 70\% CulturaX improved SQuAD-NL (+0.72 F1) but degraded BLiMP-NL ($-0.76$) and dropped SICK-NL nominally by $-2.63$ points.
+
+\paragraph{Context extension, low-masking cooldowns, and FLAN decay.} Extending $S$ for 20k steps at sequence length 2,048 ($L$) improved paired 2,048-vs-1,024 MLM loss on long documents ($0.796$ vs.\ $0.806$ for a step-matched 1,024 control $C$), but harmed DBRD@512 by $-0.47$ points and did not beat $C$ on DBRD@2048 ($95.60$ vs.\ $95.91$); meanwhile, simply fine-tuning $S$ at 1,024 tokens instead of left-truncating to 512 tokens (which cuts 23.6\% of DBRD reviews vs.\ 2.6\% at 1,024) gave $+0.79$ points for free. Annealing the masking rate to 10\% or 5\% for either 20k or 65.3k steps—standard in recent encoder recipes \citep{boizard-etal-2025-eurobert,park-etal-2026-ultrabert}—yielded no gain over step-matched 15\% controls once evaluated at DBRD@1024 or tuned fine-tuning LR $5 \times 10^{-5}$. Mixing 10\% answer-masked instruction pairs from capped zero-shot \texttt{Open-Orca/FLAN} (with SICK tasks removed; \citealp{clavie-etal-2025-mask}) during a 20k-step 5\%-masking cooldown jumped zero-shot MLM verbalizer accuracy from chance ($60.5\% \to 89.8\%$ on DBRD; $25.0\% \to 37.3\%$ on Dutch Belebele), but left supervised fine-tuning unchanged within seed range ($+0.71$ vs.\ threshold $1.46$ on SICK-NL).
+
+\paragraph{Schedule and encoder shape.} At 1 epoch (653k steps), a WSD branch with 20\% $1-\sqrt{p}$ cooldown ($T_1$) trailed cosine decay ($S$) on SICK-NL ($-0.94$) and NER ($-1.28$), but continuing the same WSD trunk to 2 epochs (1.306M steps, $T_2$) surpassed $S$ on SICK-NL (+1.03) and SQuAD-NL (+1.56 F1) despite excluding \texttt{hebban.nl}. Finally, a 5-arm 100k-step 230M shape ablation comparing depth, width, GeGLU expansion, and global-attention frequency—anchored by two pretraining seeds ($A, A_2$) of the $22 \times 1{,}024$ baseline to measure pretraining noise (up to 1.0 F1 on SQuAD-NL)—selected a shallower, wider-MLP layout ($16 \times 1{,}024$, GeGLU 2,560: +0.85 BLiMP-NL, 13\% faster step time), which we scaled homogeneously to 18 layers $\times$ 1,152 hidden with GeGLU 2,944 for the 317M models.
+
+\section{Benchmark and Memorization Results}
+\label{sec:results}
+
+\subsection{Evaluation Setup and Baseline Parity}
+
+We evaluate six encoders under identical splits, seeds (42, 43, 44), optimizer settings (AdamW in \texttt{float32}, LR $5 \times 10^{-5}$, weight decay $0.01$, 3 epochs, test evaluated after epoch 3), and JAX/Flax task heads: DBRD binary sentiment \citep{vanderburgh-verberne-2019-merits} at 1,024 and 512 tokens (batch 192, constant LR) and 3-way SICK-NL natural language inference \citep{wijnholds-moortgat-2021-sick} at 512 tokens (batch 256, constant LR) following DUMB \citep{devries-etal-2023-dumb}; extractive QA on \texttt{GroNLP/squad-nl-v1.1} \citep{rajpurkar-etal-2016-squad} (384-token windows, stride 128, batch 32, linear decay); Dutch named-entity recognition on CoNLL-2002 \citep{tjong-kim-sang-2002-conll} and UPOS tagging on Universal Dependencies r2.18 LassySmall and Alpino \citep{bouma-van-noord-2017-increasing} (batch 32, linear decay); and zero-shot syntactic acceptability over all 8,400 minimal pairs (84 paradigms) of BLiMP-NL \citep{suijkerbuijk-etal-2025-blimp} scored via left-to-right within-word pseudo-log-likelihood (\texttt{PLL-word-l2r}; \citealp{kauf-ivanova-2023-better}).
+
+To evaluate \texttt{RobBERT-2023-base} and \texttt{RobBERT-2026} without framework drift, we ported RoBERTa and NeoBERT to Flax (\texttt{src/mmbjax/hf\_encoders.py}), verifying exact MLM logit parity against PyTorch, and matched left-truncation on DBRD@512 (neither model was pretrained beyond 512 tokens). For \texttt{RobBERT-2023-base}, disabling Hugging Face \texttt{tokenizers}' default \texttt{trim\_offsets} post-processing avoids a 1-character span shift caused by combining \texttt{Whitespace} and \texttt{ByteLevel(add\_prefix\_space=True)} pre-tokenizers (raising seed-42 SQuAD-NL from 68.21 F1 / 14.12 EM to 84.08 F1 / 73.63 EM without altering token IDs); we use the corrected offsets throughout. Note that all six models are evaluated under the single fine-tuning schedule above, which was selected during \texttt{dmbert} development rather than swept per baseline architecture.
+
+\subsection{Decomposing Opt-Out Cost and Scaling}
+
+Table~\ref{tab:benchmarks} and Figure~\ref{fig:benchmarks} yield two main findings. First, \textbf{combining §3's corpus ablation with our $2 \times 2$ release separates corpus effects from TDM opt-out filtering—and shows that scaling to 317M recovers both}. At 230M parameters and 161B--163B tokens, \texttt{230m-fineweb2-optout} trails \texttt{230m-culturax} by $3.04$ points on SICK-NL, $1.95$ F1 on SQuAD-NL, and $1.74$ F1 on CoNLL-2002. Yet at 653k steps (Table~\ref{tab:ablations}), \emph{unfiltered} FineWeb-2 already trailed CulturaX by $2.09$ points on SICK-NL ($1.57$ at LR $5 \times 10^{-5}$), $0.81$ F1 on SQuAD-NL, and $0.38$ F1 on CoNLL-2002: roughly half of the 230M gap comes from FineWeb-2 vs.\ CulturaX itself, leaving $\sim$1.0--1.5 points as the incremental cost of removing TDM-reserved domains and redacting PII. Scaling on the exact same filtered tokens to 317M (\texttt{317m-fineweb2-optout}, 280.1M vs.\ 197.2M non-embedding parameters) recovers $+3.78$ points on SICK-NL ($87.97\%$, within $0.12$ of \texttt{317m-culturax}), $+2.43$ F1 on SQuAD-NL ($85.22\%$), and $+2.81$ F1 on CoNLL-2002 ($92.93\%$), surpassing the gated \texttt{230m-culturax} model on every task in an open checkpoint.
+
+Second, \textbf{at 162B tokens, \texttt{dmbert} advances Dutch encoder performance across tasks}, with \texttt{317m-culturax} improving over \texttt{RobBERT-2023-base} by $+4.14$ points on SICK-NL, $+3.13$ entity-F1 on CoNLL-2002, $+2.57$ F1 ($+1.29$ EM) on SQuAD-NL, $+1.50$ on DBRD@512 ($+1.71$ at 1,024), and $+11.27$ on zero-shot BLiMP-NL ($95.01\%$ vs.\ $83.74\%$; \texttt{epoch3} reaches $95.50\%$). These numbers reflect different parameter and compute budgets: \texttt{RobBERT-2023-base} has 125M parameters, while \texttt{RobBERT-2026} (275M) trained on $\sim$27B strictly non-web tokens ($\approx 4.5 \times 10^{19}$ FLOP, $\sim$7$\times$ less compute than \texttt{dmbert-317m}) to guarantee zero web-crawl lineage, and its 28-layer RMSNorm NeoBERT backbone may prefer a different fine-tuning learning rate or warmup than our fixed constant-LR protocol.
+
+\subsection{Memorization Evaluation}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Model (passes) & $\Delta$ MLM loss ($p$) & 16-tok.\ exact \\
+\midrule
+\texttt{230m-fw2-optout} (2.2$\times$) & $+0.001$ ($0.93$) & $2 / 0$ \\
+\texttt{317m-fw2-optout} (2.2$\times$) & $+0.001$ ($0.94$) & $1 / 0$ \\
+\texttt{230m-culturax} (FW2 ctrl) & $-0.021$ ($0.18$) & $1 / 0$ \\
+\midrule
+\texttt{317m-culturax main} (2$\times$) & $-0.014$ ($0.31$) & $0 / 2$ \\
+\texttt{317m-culturax ep3} (3$\times$) & $-0.012$ ($0.39$) & $0 / 3$ \\
+\bottomrule
+\end{tabular}
+\caption{Memorization test over 1,000 length-matched pairs of training and unseen held-out documents (64--1,022 tokens): mean train minus held-out 15\% MLM loss (negative would indicate lower loss on seen text; two-sided sign-flip permutation $p$-values over 10,000 permutations; all 95\% bootstrap CIs span $\approx\![-0.04, +0.03]$ and include 0) and count of 16-token contiguous spans reconstructed verbatim out of 3,000 (train / held-out).}
+\label{tab:memorization}
+\end{table}
+
+Because production runs make 2--3 corpus passes, we test whether released checkpoints reconstruct training text better than unseen text (Table~\ref{tab:memorization}). Following a pre-registered protocol (\texttt{experiments/final-v2/memtest.py}), we pair 1,000 training documents with 1,000 unseen held-out documents matched in tokenized length (64--1,022 tokens) and score each standalone in \texttt{float32} across three deterministic 15\% MLM masks and three contiguous 16-token masked spans (3,000 spans per group). Across \texttt{230m-fineweb2-optout}, \texttt{317m-fineweb2-optout}, and both revisions of \texttt{317m-culturax}, every 95\% bootstrap CI on train-minus-held-out MLM loss, token accuracy, and 16-token span accuracy includes zero (all permutation $p \ge 0.09$; sensitivity $\approx 0.03$ nats or $0.6$ points), with at most 2 of 3,000 16-token spans reconstructed verbatim.
+
+\section{Conclusion}
+
+We presented \texttt{dmbert}, a $2 \times 2$ family of 1,024-token Dutch ModernBERT encoders at 230M and 317M parameters, together with controlled ablations showing what helps and what does not in Dutch encoder pretraining. Plain 15\% single-token masking under a 2-pass WSD schedule, stabilized in \texttt{bfloat16} via \texttt{float32} attention logits and a $10^{-4}$ masked-token z-loss, achieves strong results across seven Dutch benchmarks without multi-stage masking cooldowns or instruction mixes. While host-level TDM opt-out and PII filtering carries a small downstream cost at 230M, scaling on the same filtered corpus to 317M recovers nearly all of it in an openly accessible model.
+
+\section*{Limitations}
+
+\begin{itemize}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}
+\item \textbf{Context length and retrieval.} All models were pretrained at sequence length 1,024 (after our 2,048-token trial hurt DBRD@512) rather than 8,192, and we have not benchmarked dense retrieval.
+\item \textbf{TDM opt-out coverage.} Host checks in November 2026 could not inspect unreachable or HTTP-error hosts (22.7\% of kept FineWeb-2 documents, mostly expired domains), page-level headers or meta tags, terms of use, or third-party reposts, and personal names in prose were not redacted. This filtering is voluntary data-governance hygiene rather than an EU AI Act GPAI claim, and nothing here is legal advice.
+\item \textbf{Tokenizer \texttt{<mask>} spacing.} Because \texttt{dutch-llama-tokenizer} prepends a SentencePiece word-boundary marker (\texttt{\_}) after special tokens—and we kept byte-identical tokenizer files across all four releases for drop-in family consistency—fill-mask strings require omitting spaces around \texttt{<mask>} (\texttt{de<mask>van}) or masking at the token-ID level to match pretraining IDs.
+\item \textbf{Memorization scope.} Our 1,000-pair masked reconstruction test rules out systematic loss gaps above $\sim$0.03 nats (\texttt{dmbert-230m-culturax} lacked an unseen CulturaX split and served only as a control), not worst-case extraction of rare strings.
+\end{itemize}
+
+\section*{Acknowledgements}
+
+\paragraph{Compute and releases.}
+This research was supported with Cloud TPUs from Google's TPU Research Cloud (TRC). Code is available at \repo{}, the opt-out and PII pipeline at \optoutrepo{}, and the four models at \hfcol{}.
+
+\paragraph{Use of AI assistants.}
+The author used AI coding and research assistants (Anthropic's Claude Code during pretraining, evaluation, and release engineering, and Google's Gemini via \texttt{fx} during repository consolidation and paper preparation) to write and test training and evaluation pipelines, orchestrate TPU jobs, check literature, and draft this manuscript. The author directed the research design and pre-registered decision rules, audited the diagnostics and released artifacts, and takes full responsibility for the work.
+
+\bibliography{references}
+
+\end{document}

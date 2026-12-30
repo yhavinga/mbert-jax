@@ -57,3 +57,14 @@ results/
 # Checkpoints (local training runs)
 checkpoints/
 scripts/.env
+
+# LaTeX build by-products
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/arxiv.tar.gz
+paper/figures/*.png

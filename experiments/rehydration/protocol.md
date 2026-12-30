@@ -3,9 +3,9 @@
 Status: written on 2026-11-07, before the training of this experiment starts. Changes after its training has
 started are added below under "Amendments", dated, and never replace the text above them.
 
-Data code: branch `rehydration` of mbert-jax, commit `71e4c49421c4de94d3a8f681c2079eab1b4da4a5`
+Data code: branch `rehydration` of mbert-jax, commit `5e593bc0c4ba8a7cc588cccac17aa26f1d3d33ae`
 (`scripts/stage_share.py rehydrate`, run by `rehydrate_fineweb2.sh`). Trainer: `~/mbert-jax` on mbert-mix at
-`0d92db4`, the code of `fineweb2-nl-230m-chunk1024`.
+`e29186c`, the code of `fineweb2-nl-230m-chunk1024`.
 Scripts: `gs://t5-dutch-english-usc2/mbert/rehydration/scripts/` (= `experiments/rehydration/` of that branch, and
 its `experiments/corpus-runs/start_fineweb2.sh`). Shares: `gs://t5-dutch-english-usc2/mbert/rehydration/shares/`.
 Run: `gs://t5-dutch-english-usc2/mbert/fineweb2-nl-230m-chunk1024-rh3/`.
@@ -34,7 +34,7 @@ Accuracy in % (`test_accuracy` x 100). F: `gs://t5-dutch-english-usc2/mbert/mask
 Only the data: `--data-files-list` (`$HOME/fineweb2_nl_rh3_files.txt` instead of `$HOME/fineweb2_nl_files.txt`) and
 `--dataset-num-rows` (the kept documents of all 4 shares instead of 147,301,270; it feeds only the `data/passes`
 metric and the logged config). Besides those, R has `--stop-at-step 300000` and its own name and bucket paths. The
-same: trainer commit `0d92db4`, the command of `start_fineweb2.sh` with `MASKING=uniform15` (15% single-token
+same: trainer commit `e29186c`, the command of `start_fineweb2.sh` with `MASKING=uniform15` (15% single-token
 masking), model, optimizer, `--max-steps 653000` with the cosine schedule of 653,000 steps (so R's learning rate at
 every step up to 300,000 is F's), seeds (model 42, data 42, masking 42 + host), 4 hosts with 32 sequences of 1024
 tokens per step. `--stop-at-step` stops the run and keeps the schedule. Checked on 2026-11-07: the run script that
@@ -86,7 +86,7 @@ of `count_tokens.py` (`gs://t5-dutch-english-usc2/mbert/token-counts/fineweb2/le
 
 ### The shares, as made on 2026-11-07
 
-`rehydrate_fineweb2.sh` at commit 71e4c49 on the 4 workers of mbert-mix, 13:19-13:48 UTC, next to the training of
+`rehydrate_fineweb2.sh` at commit 5e593bc on the 4 workers of mbert-mix, 13:19-13:48 UTC, next to the training of
 `fineweb2-nl-230m-chunk1024` (summaries: `gs://t5-dutch-english-usc2/mbert/rehydration/shares/fineweb2-rh3-w{0,1,2,3}.json`):
 
 | host | documents in | kept | tokens in | tokens kept | on disk |

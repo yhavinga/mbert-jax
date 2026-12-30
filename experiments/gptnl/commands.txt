@@ -2,12 +2,12 @@
 # their documents in nl) and 70% CulturaX nl in tokens, the command of culturax-nl-230m-chunk1024 to step 300,000, on
 # mbert-mix (v4-32, us-central2-b, 4 workers). Data code: main of
 # github.com/yhavinga/mbert-jax (COUNT for step 1, PLAN for step 2, COMMIT, which has the plan, for step 3). Trainer: ~/mbert-jax on
-# mbert-mix at 0d92db4, that of fineweb2-nl-230m-chunk1024 and -rh3. Scripts: $S (copies of experiments/gptnl/).
+# mbert-mix at e29186c, that of fineweb2-nl-230m-chunk1024 and -rh3. Scripts: $S (copies of experiments/gptnl/).
 # Steps 1 to 3 run on the CPUs of the workers next to a trainer (nice 19, idle I/O class, the trainer's venv, no jax
 # import), each detached with its log in ~/logs/gptnl_<step>.log ending in "EXIT <code>", copied to $G/logs/.
-COUNT=f855872f611e4cd2eddc39aee16b0e86e8dd2a86
-PLAN=d3a85eeb58b977a2520c344fcdfb58c83d976f99
-COMMIT=7fb2392f17968411afce2a1dd367ca34532f056e
+COUNT=a038b5e8f35fafbd4d63cd535e381a9d816c4ee6
+PLAN=9c200ba9830c4ee9113aee392ce3bf2ae8e3f306
+COMMIT=f0adf1438aa235a881ce0dabc66e58a5f8fb2243
 S=gs://t5-dutch-english-usc2/mbert/gptnl/scripts
 G=gs://t5-dutch-english-usc2/mbert/gptnl
 R=gs://t5-dutch-english-usc2/mbert/culturax-gptnl-nl-230m-chunk1024
@@ -24,7 +24,7 @@ gcloud compute tpus tpu-vm ssh mbert-mix --zone us-central2-b --worker=all --qui
 
 # 2. The plan, on worker 0 only: from $G/lengths, CulturaX's counts of count_tokens.py and ~/heldout.parquet, the
 # selections cxgptnl-w<N>.npz and cxgptnl_plan.json to $G/plan/. Deterministic (seed 42). Done 11:19-11:22, after a
-# first start at e8fdfa7 had stopped on its check of the CulturaX split (fixed in PLAN).
+# first start at d834d24 had stopped on its check of the CulturaX split (fixed in PLAN).
 gcloud compute tpus tpu-vm ssh mbert-mix --zone us-central2-b --worker=0 --quiet --command="gsutil -q cp $S/prepare_gptnl.sh ~/ && COMMIT=$PLAN bash ~/prepare_gptnl.sh plan" < /dev/null
 # Then, here: gsutil cp $G/plan/cxgptnl_plan.json experiments/gptnl/ in the checkout, commit (= COMMIT) and push.
 

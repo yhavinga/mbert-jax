@@ -3,7 +3,7 @@
 Status: written on 2026-11-08, before any run of these evaluations (smoke tests aside). Changes after a real run has
 started are added below under "Amendments", dated, and never replace the text above them.
 
-Code: branch `dumb-extra` of mbert-jax, commit `ae114789bf2eae153e4e3bea579299a617dcd417` (the `COMMIT` of
+Code: branch `dumb-extra` of mbert-jax, commit `b76bd69480b869becaa9d3a847e4d2d2f8965502` (the `COMMIT` of
 `commands.txt`). Scripts: `gs://t5-dutch-english-usc2/mbert/dumb-extra/scripts/` (= `experiments/dumb-extra/`).
 Data: `gs://t5-dutch-english-usc2/mbert/dumb-extra/data/` with `manifest.json` (written by `stage_data.py`).
 

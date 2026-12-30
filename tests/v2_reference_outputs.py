@@ -1,6 +1,6 @@
 """Outputs of the model and of two train steps on a fixed small packed batch: the reference the v3 flags leave alone.
 
-Run on the code of dmbert v2 (mbert-jax final-v2 @ 494d4d9) it wrote tests/fixtures/v2_reference.npz:
+Run on the code of dmbert v2 (mbert-jax final-v2 @ 1498fed) it wrote tests/fixtures/v2_reference.npz:
     cd <final-v2 checkout> && <python> -I <this file> --root . --out <v3 checkout>/tests/fixtures/v2_reference.npz
 tests/test_v3_flags.py calls outputs() on the code of its own checkout, without the flags, and wants every array
 equal bit for bit. Not a test module itself (no test_ prefix).

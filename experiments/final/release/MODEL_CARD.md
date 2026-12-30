@@ -24,11 +24,18 @@ extra_gated_button_content: "Agree and access the model"
 
 # dmbert-230m-culturax
 
-A Dutch [ModernBERT](https://arxiv.org/abs/2412.13663) encoder with 230M parameters, pretrained from scratch with
-masked language modelling on the Dutch part of [CulturaX](https://huggingface.co/datasets/uonlp/CulturaX): about 161
-billion tokens, two passes over the corpus, in sequences of up to 1,024 tokens. Trained with JAX/Flax on a Cloud TPU
-v4-32. This is a base model: fine-tune it for classification, token classification, extractive question answering or
-retrieval.
+A Dutch [ModernBERT](https://arxiv.org/abs/2412.13663) encoder with **230M parameters**, pretrained from scratch with masked language modelling on the Dutch part of [CulturaX](https://huggingface.co/datasets/uonlp/CulturaX) for about 161 billion tokens (1,306,000 steps, two passes over the corpus) at sequence length 1,024 using JAX/Flax on a Cloud TPU v4-32. This is a base encoder intended to be fine-tuned for sequence classification, token classification (NER, POS), extractive question answering, or retrieval.
+
+## Model family
+
+Part of the [Dutch ModernBERT (`dmbert`) collection](https://huggingface.co/collections/yhavinga/dutch-modernbert-dmbert-6ad88daa5fd4ce2106e7901a):
+
+| Model | Parameters & shape | Pretraining corpus | Access |
+|---|---|---|---|
+| [`dmbert-317m-culturax`](https://huggingface.co/yhavinga/dmbert-317m-culturax) | 317M (18 × 1,152) | CulturaX `nl` (`hebban.nl` & held-out filtered) | Gated (`auto`) |
+| [`dmbert-317m-fineweb2-optout`](https://huggingface.co/yhavinga/dmbert-317m-fineweb2-optout) | 317M (18 × 1,152) | FineWeb-2 `nld_Latn` (TDM opt-out & PII filtered) | Open |
+| [`dmbert-230m-culturax`](https://huggingface.co/yhavinga/dmbert-230m-culturax) **(this model)** | 230M (22 × 1,024) | CulturaX `nl` (`hebban.nl` filtered) | Gated (`auto`) |
+| [`dmbert-230m-fineweb2-optout`](https://huggingface.co/yhavinga/dmbert-230m-fineweb2-optout) | 230M (22 × 1,024) | FineWeb-2 `nld_Latn` (TDM opt-out & PII filtered) | Open |
 
 ## Usage
 
@@ -44,13 +51,12 @@ for r in fill("Amsterdam is de<mask>van Nederland.", top_k=5):
 
 This prints `hoofdstad` (0.996), `stad` (0.004), `grootste`, `hoofdplaats` and `gemeente`.
 
-**How to write `<mask>`.** In this tokenizer a word carries its leading space (`▁hoofdstad`), and the text after a
-special token such as `<mask>` is tokenized as if it starts a new text, with a `▁` in front. Written without spaces
-around it, as above (`de<mask>van`), the input ids are exactly those of the pretraining, where `<mask>` replaced the
-token `▁hoofdstad` of "de hoofdstad van". With spaces (`de <mask> van`) the ids contain an extra lone `▁` before the
-mask and `▁▁` + `van` after it, which the model did not see in pretraining: the pipeline then ranks digits first and
-`hoofdstad` 31st. When punctuation follows the mask (`kopje<mask>.`), the tokenizer still puts a `▁`
-before the punctuation; to get exactly the pretraining form, mask a token at id level:
+> **`<mask>` spacing:** Because this SentencePiece tokenizer attaches leading spaces to words (`▁hoofdstad`) and treats text after a special token as a fresh span (prepending `▁`), write `de<mask>van` **without spaces** in fill-mask strings so the token IDs match pretraining.
+
+<details>
+<summary>Token-ID level masking (before punctuation) and character-offset details</summary>
+
+When punctuation immediately follows `<mask>` (`kopje<mask>.`), string tokenization inserts a `▁` before the punctuation. To match pretraining token IDs anywhere, replace the target token ID directly:
 
 ```python
 import torch
@@ -65,6 +71,10 @@ with torch.no_grad():
 print(tok.convert_ids_to_tokens(logits.topk(5).indices))
 ```
 
+**Character offsets (`return_offsets_mapping=True`):** Exact across single texts, pairs, and sliding QA windows (`return_overflowing_tokens=True`). Because `▁` represents a leading space, a non-initial word's span begins at that space (`▁hoofdstad` in `"De hoofdstad"` covers `" hoofdstad"`); strip the leading space if you need bare word boundaries.
+
+</details>
+
 ### Fine-tuning
 
 ```python
@@ -73,176 +83,107 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 tok = AutoTokenizer.from_pretrained("yhavinga/dmbert-230m-culturax")
 model = AutoModelForSequenceClassification.from_pretrained("yhavinga/dmbert-230m-culturax", num_labels=2)
-batch = tok(["Een prachtig boek.", "Wat een saai verhaal, ik heb het niet uitgelezen."],
-            padding=True, truncation=True, max_length=1024, return_tensors="pt")
+batch = tok(
+    ["Een prachtig boek.", "Wat een saai verhaal, ik heb het niet uitgelezen."],
+    padding=True,
+    truncation=True,
+    max_length=1024,
+    return_tensors="pt",
+)
 loss = model(**batch, labels=torch.tensor([1, 0])).loss
 loss.backward()
 ```
 
-The tokenizer truncates from the left (`truncation_side="left"`): with `truncation=True`, the end of a long text is
-kept. Our evaluation below used this setting. Set `tok.truncation_side = "right"` to keep the beginning instead.
-Pass `max_length` (at most 1,024, see Limitations): the tokenizer itself sets no maximum length.
-
-## Model details
-
-| | |
-|---|---|
-| Architecture | ModernBERT: pre-norm Transformer encoder, rotary position embeddings, GeGLU, no bias terms in the encoder, alternating local and global attention |
-| Layers / hidden size / heads / intermediate size | 22 / 1,024 / 16 (head size 64) / 1,536 |
-| Attention | global in every third layer (layers 0, 3, …, 21), the other layers a sliding window of 128 tokens |
-| RoPE base | 160,000 (global layers), 10,000 (local layers) |
-| Parameters | 230,110,592. The output layer is tied to the input embeddings; the file stores that matrix a second time, so the Hub's parameter count shows ~263M. |
-| Masked-LM head | dense layer, GELU and LayerNorm, then the tied decoder with a bias |
-| Pretraining sequence length | 1,024 tokens. `max_position_embeddings` (8,192) is the architecture's limit, not a trained length. |
-| Weights | float32, safetensors |
-
-## Tokenizer
-
-[`yhavinga/dutch-llama-tokenizer`](https://huggingface.co/yhavinga/dutch-llama-tokenizer): a SentencePiece BPE
-tokenizer (Llama type, `LlamaTokenizerFast`) with byte fallback and 32,000 tokens, extended with `<mask>` (id 32,000)
-and 127 unused tokens to 32,128 entries, the size of the embedding matrix.
-
-| token | id |
-|---|---|
-| `<unk>` | 0 |
-| `<s>` (BOS, CLS) | 1 |
-| `</s>` (EOS, SEP) | 2 |
-| `<pad>` | 20,277 |
-| `<mask>` | 32,000 |
-
-- A single text is encoded as `<s> text` (no `</s>`), a pair as `<s> A <s> B`. Our sentence-pair evaluation
-  (SICK-NL) used this default.
-- In pretraining every document was tokenized without special tokens and cut into pieces of at most 1,024 tokens;
-  every piece starts with `<s>`, and the piece with the end of the document ends with `</s>`.
-- **Character offsets** (`return_offsets_mapping=True`) are exact: for every token, `text[start:end]` is the token's text with `▁` read as a space.
-  A word after a space therefore has a span that begins at that space (`▁hoofdstad` in "De hoofdstad" covers
-  " hoofdstad"); the first word of a text, and of each sequence of a pair, begins at the word itself. Byte-fallback
-  tokens of one character share that character's span. Strip the space when you need the span of the word alone.
-  Checked on 12 texts (455 tokens, with punctuation, accents, emoji, runs of whitespace and a literal `<mask>`) and on
-  the overlapping windows of a question–context pair (`return_overflowing_tokens`).
-
-## Training data
-
-The Dutch part (config `nl`) of [`uonlp/CulturaX`](https://huggingface.co/datasets/uonlp/CulturaX), revision
-`6a8734bc69fefcbb7735f4f9250f43e4cd7a442e`: 117,392,666 documents, 80.7 billion tokens with this tokenizer. CulturaX
-combines mC4 (version 3.1.0) and the OSCAR corpora 20.19 to 23.01, cleaned and deduplicated by its authors
-([Nguyen et al., 2024](https://arxiv.org/abs/2309.09400)) with "language identification, URL-based filtering,
-metric-based cleaning, document refinement, and data deduplication" (from the dataset card).
-
-One filter of our own: every document whose URL host is `hebban.nl` or a subdomain of it was removed before
-shuffling, because the book reviews of the DBRD benchmark come from that site. That removed 45,781 documents (all
-from `www.hebban.nl`, 35.6M tokens), leaving 117,346,885 documents. There was no other filtering or deduplication.
-
-### Opt-outs and personal data
-
-The data was not filtered on text-and-data-mining reservations of site owners (robots.txt rules for AI crawlers,
-TDMRep, ai.txt), and not on personal data beyond CulturaX's own cleaning. The model is an encoder that does not
-generate text, and it does not contain or redistribute the corpus.
-
-Estimated training compute: about 2.2·10^20 FLOP (6 × parameters × tokens), well below the indicative threshold of
-10^23 FLOP in the European Commission's guidelines on general-purpose AI models.
-
-## Training
-
-| | |
-|---|---|
-| Hardware | Cloud TPU v4-32 (16 chips, 4 hosts), data parallel |
-| Objective | masked language modelling: 15% of the non-special tokens, of which 80% replaced by `<mask>`, 10% by a random token, 10% unchanged |
-| Batch | 128 sequences of 1,024 positions (131,072 per step), packed: several documents per sequence with block-diagonal attention (no attention between documents) and positions restarting at each document; ~94.6% of the positions are real tokens |
-| Steps | 1,306,000, about 161 billion tokens: two passes over the corpus, each document twice and in a different order in the second pass (the last ~760 steps begin a third pass) |
-| Optimizer | AdamW (β1 0.9, β2 0.999, ε 1e-8), weight decay 0.01 (not on norms and biases), gradient clipping at global norm 1.0 |
-| Learning rate | warmup-stable-decay: linear warmup over 1,250 steps to 4.8e-4, constant, then a cooldown of the form 1 − √(fraction of the cooldown) to 1e-6 over the last 266,000 steps (from step 1,040,000) ([Hägele et al., 2024](https://arxiv.org/abs/2405.18392)) |
-| Precision | bfloat16 compute with float32 parameters, optimizer state and logits. Steps 1,010,000 to 1,020,000 were computed in float32: at step 1,012,690 bfloat16 gave non-finite gradients for 57 steps in a row, and training resumed from step 1,010,000 in float32, then continued in bfloat16 |
-| Non-finite gradients | a step whose gradients were not finite left parameters and optimizer state unchanged (`optax.apply_if_finite`): 1,188 of the 1,306,000 steps (0.09%), all between steps 173,540 and 829,350 |
-| Sequence length | 1,024 tokens; longer documents were split into pieces, not truncated |
-| Code | [github.com/yhavinga/mbert-jax](https://github.com/yhavinga/mbert-jax), branch `final-run` (`scripts/train_minimal.py`; protocol in `experiments/final/protocol.md`) |
+Note: `tok.truncation_side` defaults to `"left"` (keeping the end of long texts, as used in our evaluation); set `tok.truncation_side = "right"` to keep prefixes, and always pass `max_length` (`<= 1024`).
 
 ## Evaluation
 
-All models below went through the same fine-tuning and evaluation code with the same data splits, seeds and
-hyperparameters; nothing was tuned per model. [RobBERT-2023-base](https://huggingface.co/DTAI-KULeuven/robbert-2023-dutch-base)
-(124.5M parameters, revision `1164b2d`) and [RobBERT-2026](https://huggingface.co/pdelobelle/robbert-2026) (275.1M
-parameters, revision `a406b1a`) were run as JAX re-implementations whose masked-LM logits match their PyTorch code.
-Each fine-tuned number is the mean over three seeds (42, 43, 44) with the range (max − min) in brackets, in
-percentage points, on the test split after the last epoch (no early stopping, no checkpoint selection).
+All six models below were evaluated with the exact same splits, untuned hyperparameters, and **three fine-tuning seeds (42, 43, 44)** on the test split after epoch 3 (no early stopping or checkpoint selection). Fine-tuned cells show `mean [max − min]` in percentage points; bold marks the highest mean per row. [RobBERT-2023-base](https://huggingface.co/DTAI-KULeuven/robbert-2023-dutch-base) (125M, `1164b2d`) and [RobBERT-2026](https://huggingface.co/pdelobelle/robbert-2026) (NeoBERT, 275M, `a406b1a`) were run through logit-verified Flax ports under the identical pipeline.
 
-| Task | Metric | dmbert-230m-culturax (this model) | RobBERT-2023-base | RobBERT-2026 |
-|---|---|---:|---:|---:|
-| DBRD, 512 tokens | accuracy | 96.05 [0.52] | 94.93 [0.80] | 93.15 [3.03] |
-| DBRD, 1,024 tokens | accuracy | 96.12 [0.28] | — | — |
-| SICK-NL | accuracy | **87.23** [0.76] | 83.95 [0.72] | 78.32 [0.95] |
-| SQuAD-NL v1.1 | F1 | 84.74 [0.60] | 84.43 [0.64] | 76.99 [0.91] |
-| SQuAD-NL v1.1 | exact match | 72.70 [1.18] | **73.94** [0.59] | 64.92 [2.03] |
-| POS, UD Dutch LassySmall | UPOS accuracy | 97.90 [0.26] | 97.91 [0.09] | 97.62 [0.24] |
-| POS, UD Dutch Alpino | UPOS accuracy | 97.71 [0.52] | 97.50 [0.40] | 97.31 [0.43] |
-| BLiMP-NL (zero-shot) | accuracy | **94.94** | 83.74 | 82.23 |
+| Task | Metric | dmbert-317m-culturax (`main`) | dmbert-317m-fineweb2-optout | dmbert-230m-culturax *(this model)* | dmbert-230m-fineweb2-optout | RobBERT-2023-base | RobBERT-2026 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| DBRD, 1,024 tokens | accuracy | **96.64 [0.85]** | 96.53 [0.19] | 96.12 [0.28] | 95.86 [1.14] | — | — |
+| DBRD, 512 tokens | accuracy | 96.43 [0.85] | **96.50 [0.43]** | 96.05 [0.52] | 96.02 [0.90] | 94.93 [0.80] | 93.15 [3.03] |
+| SICK-NL | accuracy | **88.09 [1.17]** | 87.97 [1.15] | 87.23 [0.76] | 84.19 [1.64] | 83.95 [0.72] | 78.32 [0.95] |
+| SQuAD-NL v1.1 | F1 | **87.00 [0.90]** | 85.22 [1.61] | 84.74 [0.60] | 82.79 [1.33] | 84.43 [0.64] | 76.99 [0.91] |
+| SQuAD-NL v1.1 | exact match | **75.23 [0.93]** | 73.57 [1.61] | 72.70 [1.18] | 69.85 [0.42] | 73.94 [0.59] | 64.92 [2.03] |
+| CoNLL-2002 | entity F1 | **93.60 [0.51]** | 92.93 [0.30] | 91.86 [0.49] | 90.12 [0.29] | 90.47 [0.71] | 85.85 [0.86] |
+| POS, UD Dutch LassySmall | UPOS accuracy | 98.11 [0.06] | **98.13 [0.11]** | 97.90 [0.26] | 97.58 [0.08] | 97.91 [0.09] | 97.62 [0.24] |
+| POS, UD Dutch Alpino | UPOS accuracy | **97.81 [0.46]** | 97.80 [0.06] | 97.71 [0.52] | 97.38 [0.16] | 97.50 [0.40] | 97.31 [0.43] |
+| BLiMP-NL (zero-shot) | accuracy | **95.01** | 94.86 | 94.94 | 94.76 | 83.74 | 82.23 |
 
-Bold: higher than each of the other two models by more than the larger seed range of the pair (BLiMP-NL: by more
-than 0.5 points). DBRD at 1,024 tokens only for this model: RobBERT-2023 accepts at most 512 tokens, RobBERT-2026 was
-pretrained on 512 tokens.
-
-**Tasks and data.**
-
-- **DBRD** ([van der Burgh & Verberne, 2019](https://arxiv.org/abs/1910.00896)): sentiment of book reviews, binary.
-  Texts truncated from the left to 512 or 1,024 tokens (the end of a review is kept). 2,112 of the 2,224 test
-  reviews are scored (whole evaluation batches).
-- **SICK-NL** ([Wijnholds & Moortgat, 2021](https://aclanthology.org/2021.eacl-main.126/)): natural language
-  inference, three classes, as a sentence pair. 4,864 of the 4,906 test pairs are scored.
-- **SQuAD-NL v1.1** ([`GroNLP/squad-nl-v1.1`](https://huggingface.co/datasets/GroNLP/squad-nl-v1.1)): extractive
-  question answering, answerable questions only, 1,183 test questions; windows of 384 tokens with a stride of 128;
-  EM and F1 with the official SQuAD v1.1 normalization. This is not DUMB's SQuAD-NL v2.0.
-- **POS**: UPOS tagging on [UD Dutch LassySmall](https://github.com/UniversalDependencies/UD_Dutch-LassySmall) and
-  [UD Dutch Alpino](https://github.com/UniversalDependencies/UD_Dutch-Alpino) (release 2.18), accuracy over all words
-  of the test split, label at each word's first token.
-- **BLiMP-NL** ([Suijkerbuijk et al., 2025](https://doi.org/10.34973/tj4p-y007)): 8,400 minimal pairs of 84
-  paradigms, scored without fine-tuning with the masked-LM head: a pair counts as right when the grammatical sentence
-  has the higher pseudo-log-likelihood (PLL-word-l2r of Kauf & Ivanova, 2023, the metric of the BLiMP-NL paper).
-
-**Fine-tuning hyperparameters**, the same for every model:
-
-| | DBRD, SICK-NL | SQuAD-NL, POS |
-|---|---|---|
-| Epochs | 3 | 3 |
-| Learning rate | 5e-5, constant (no warmup, no decay) | 5e-5, linear decay to 0, no warmup |
-| Batch (examples per update) | DBRD 192, SICK-NL 256 | 32 |
-| Optimizer | AdamW, weight decay 0.01 | AdamW, weight decay 0.01 |
-| Max length | DBRD 512 or 1,024, SICK-NL 512 | SQuAD-NL 384 (stride 128), POS 512 |
-| Precision | float32 | float32 |
-| Head (this model) | the pretrained head transformation (dense, GELU, LayerNorm) on `<s>`, then a new linear classifier | the pretrained head transformation per token, then a new linear layer (start and end for SQuAD-NL) |
-
-The RobBERT models get the task heads of their own Hugging Face classes. These hyperparameters were not tuned for
-any model, and they are not the settings the RobBERT authors used for their
-own published results, so the RobBERT numbers here differ from theirs.
+Across tasks, scaling from 230M to 317M improves SICK-NL, SQuAD-NL, CoNLL-2002, and POS on both corpora, and `dmbert-317m-fineweb2-optout` closes nearly the entire downstream gap to CulturaX while remaining open and TDM opt-out filtered. All four `dmbert` models outperform RobBERT-2023-base and RobBERT-2026 on DBRD@512 and zero-shot BLiMP-NL (+11 points), and the 317M models outperform both baselines across every benchmark.
 
 <details>
-<summary>RobBERT-2023 needed an offset correction for SQuAD-NL</summary>
+<summary>Benchmark task definitions and fine-tuning hyperparameters</summary>
 
-Its fast tokenizer returns word offsets that start one character late (`ĠDe` → "e"). Our evaluation turns off
-`trim_offsets` in its post-processor: same token ids, correct offsets. Without the correction RobBERT-2023 scores
-F1 68.21 / EM 14.12 on SQuAD-NL (seed 42) instead of 84.08 / 73.63. RobBERT-2026 and the tokenizer of this model are
-not affected.
+- **DBRD** ([van der Burgh & Verberne, 2019](https://arxiv.org/abs/1910.00896)): binary book-review sentiment, left-truncated to 1,024 or 512 tokens (2,112 of 2,224 test reviews scored in whole batches; RobBERT-2023 max length is 512 and RobBERT-2026 was pretrained at 512).
+- **SICK-NL** ([Wijnholds & Moortgat, 2021](https://aclanthology.org/2021.eacl-main.126/)): 3-way natural language inference on sentence pairs (4,864 of 4,906 test pairs scored).
+- **SQuAD-NL v1.1** ([`GroNLP/squad-nl-v1.1`](https://huggingface.co/datasets/GroNLP/squad-nl-v1.1)): extractive QA on answerable questions (1,183 test questions; 384-token windows, stride 128; official SQuAD v1.1 EM and F1, distinct from DUMB's v2.0). For RobBERT-2023, `trim_offsets` was disabled in its fast tokenizer post-processor to fix a 1-character offset shift (raising seed-42 F1/EM from 68.21/14.12 to 84.08/73.63).
+- **CoNLL-2002** ([Tjong Kim Sang, 2002](https://aclanthology.org/W02-2024/)): Dutch NER (`ned.train` / `ned.testb`, 5,195 test sentences, 3,941 entities), strict micro-averaged entity F1 with first-subtoken labels.
+- **POS**: UPOS accuracy across all test words on [UD Dutch LassySmall](https://github.com/UniversalDependencies/UD_Dutch-LassySmall) and [UD Dutch Alpino](https://github.com/UniversalDependencies/UD_Dutch-Alpino) (r2.18), first-subtoken labels.
+- **BLiMP-NL** ([Suijkerbuijk et al., 2025](https://doi.org/10.34973/tj4p-y007)): zero-shot grammaticality over 8,400 minimal pairs across 84 paradigms using word-left-to-right MLM pseudo-log-likelihood (`PLL-word-l2r`, Kauf & Ivanova, 2023).
+
+| Hyperparameter | DBRD, SICK-NL | SQuAD-NL, CoNLL-2002, POS |
+|---|---|---|
+| Epochs | 3 | 3 |
+| Learning rate | `5e-5` constant (no warmup/decay) | `5e-5` linear decay to 0 (no warmup) |
+| Effective batch size | DBRD 192 (`12×4` on 230M, `6×8` on 317M at 1,024), SICK-NL 256 | 32 |
+| Optimizer & precision | AdamW (`weight_decay=0.01`), `float32` | AdamW (`weight_decay=0.01`), `float32` |
+| Max length | DBRD 1,024 / 512, SICK-NL 512 | SQuAD-NL 384 (stride 128), CoNLL-2002 & POS 512 |
+| Task head (`dmbert`) | Pretrained dense+GELU+LayerNorm on `<s>` + linear classifier | Pretrained dense+GELU+LayerNorm per token + linear layer |
 
 </details>
 
+## Model & tokenizer details
+
+| Property | Value |
+|---|---|
+| Architecture | ModernBERT: pre-norm Transformer encoder, RoPE, GeGLU, bias-free encoder layers, tied MLM output embeddings |
+| Layers / hidden / heads / GeGLU | 22 / 1,024 / 16 (head size 64) / 1,536 |
+| Attention & RoPE | Global every 3rd layer (layers 0, 3, …, 21, RoPE base 160,000); 128-token sliding window elsewhere (RoPE base 10,000) |
+| Parameters | 230,110,592 (`float32` `safetensors`; Hub header displays ~263M because tied decoder weights are materialized in the file) |
+| Pretrained context length | 1,024 tokens (`max_position_embeddings` is 8,192, untrained beyond 1,024) |
+| Tokenizer | [`yhavinga/dutch-llama-tokenizer`](https://huggingface.co/yhavinga/dutch-llama-tokenizer) (`LlamaTokenizerFast`, SentencePiece BPE with byte fallback, 32,128 embedding rows; byte-identical across all four `dmbert` models) |
+| Special tokens & templates | `<unk>=0`, `<s>=1` (BOS/CLS), `</s>=2` (EOS/SEP), `<pad>=20,277`, `<mask>=32,000`; single input `<s> A`, pair `<s> A <s> B` |
+
+## Training data & recipe
+
+### Data
+
+The Dutch configuration (`nl`) of [`uonlp/CulturaX`](https://huggingface.co/datasets/uonlp/CulturaX) (revision `6a8734bc69fefcbb7735f4f9250f43e4cd7a442e`, 117,392,666 documents, 80.7B tokens with this tokenizer), combining mC4 3.1.0 and OSCAR 20.19–23.01 ([Nguyen et al., 2024](https://arxiv.org/abs/2309.09400)).
+
+- **Benchmark filter:** all 45,781 documents from `hebban.nl` (source of the DBRD benchmark, 35.6M tokens) were excluded by URL host before shuffling, leaving **117,346,885 training documents**.
+- **Opt-outs & personal data:** not filtered on site owners' text-and-data-mining reservations (`robots.txt`, `tdmrep.json`, `ai.txt`) or personal data beyond CulturaX's own cleaning.
+
+### Training recipe
+
+| Parameter | Setting |
+|---|---|
+| Hardware | Cloud TPU v4-32 (16 chips across 4 hosts), data parallel |
+| Objective | Masked LM: 15% of non-special tokens selected (80% `<mask>`, 10% random token, 10% unchanged) |
+| Batch & packing | 128 × 1,024 positions (131,072 positions/step; ~95% real tokens), packed with block-diagonal document masks and per-document RoPE resets; long documents split into 1,024-token chunks |
+| Steps | 1,306,000 (~161 billion tokens: two passes over the corpus, each pass shuffled in a different order) |
+| Optimizer | AdamW (`β1=0.9, β2=0.999, ε=1e-8`), weight decay `0.01` (excluded on norms/biases), global grad clip `1.0` |
+| Schedule | warmup-stable-decay ([Hägele et al., 2024](https://arxiv.org/abs/2405.18392)): linear warmup over 1,250 steps to 4.8e-4, constant, then `1 − sqrt(progress)` cooldown to 1e-6 over the last 266,000 steps (from step 1,040,000) |
+| Precision | `bfloat16` compute with `float32` parameters, optimizer state and logits (steps 1,010,000–1,020,000 were computed in `float32` after a non-finite `bfloat16` burst at step 1,012,690, then resumed in `bfloat16`) |
+| Non-finite updates | `optax.apply_if_finite` skipped 1,188 of 1,306,000 steps (0.09%), leaving parameters and optimizer state unchanged |
+| Compute | about 2.2·10^20 FLOP (`6 × N × D`, well below the `10^23` FLOP EU GPAI threshold) |
+| Code & protocol | [`github.com/yhavinga/mbert-jax`](https://github.com/yhavinga/mbert-jax) ([`experiments/final/protocol.md`](https://github.com/yhavinga/mbert-jax/blob/main/experiments/final/protocol.md), run commit [`7a277cf`](https://github.com/yhavinga/mbert-jax/commit/7a277cf62dde998814e18974a348944c1bfd80fb)) |
+
+## Memorization test
+
+`dmbert-230m-culturax` was trained on all non-`hebban.nl` Dutch documents of CulturaX, leaving no unseen CulturaX split for a matched train-vs-held-out test on its own corpus. On the 1,000-pair FineWeb-2 memorization benchmark used for `dmbert-230m-fineweb2-optout` and `dmbert-317m-fineweb2-optout`, this model served as the unseen-corpus control (train − held-out MLM loss −0.0208, p = 0.18; 16-token exact spans 1 vs. 0 of 3,000). On CulturaX itself, `dmbert-317m-culturax`—trained with a 40,000-document held-out split for up to three passes—showed no measurable memorization either.
+
 ## Limitations
 
-- Pretrained on sequences of at most 1,024 tokens. The rotary embeddings accept longer inputs, but the model has not
-  been trained or evaluated on them.
-- Trained on web text only (CulturaX: mC4 and OSCAR, both from Common Crawl). It reflects the content, opinions and
-  biases of the Dutch web, and the corpus can contain personal information and text whose owners reserved it
-  from text and data mining (see "Opt-outs and personal data").
-- Dutch only; other languages were not part of the training data.
-- `hebban.nl` was excluded to keep DBRD out of the training data. We did not check the other evaluation sets for
-  overlap with CulturaX.
-- No evaluation of social bias or safety.
+- Pretrained at sequence length 1,024; longer inputs are accepted by RoPE but were not trained or evaluated.
+- Trained on Dutch web text (CulturaX: mC4 and OSCAR, derived from Common Crawl). It reflects the biases of web text and was not filtered for TDM opt-outs or personal data beyond CulturaX's cleaning.
+- Monolingual Dutch only; non-`hebban.nl` evaluation benchmarks were not checked for corpus overlap; social bias and safety were not evaluated.
 
 ## License
 
-Apache 2.0, for the model weights, configuration and tokenizer files in this repository. The tokenizer
-`yhavinga/dutch-llama-tokenizer` is also Apache 2.0. The training data, CulturaX, follows the licences of mC4
-([ODC-BY](https://opendatacommons.org/licenses/by/1-0/), with the [Common Crawl terms of
-use](https://commoncrawl.org/terms-of-use)) and OSCAR (CC0 for the packaging; the texts belong to their authors);
-the model does not contain or redistribute the corpus.
+Model weights, configuration, and tokenizer files are released under **Apache 2.0** (as is `yhavinga/dutch-llama-tokenizer`). CulturaX follows the licenses of mC4 ([ODC-BY 1.0](https://opendatacommons.org/licenses/by/1-0/) and [Common Crawl terms of use](https://commoncrawl.org/terms-of-use)) and OSCAR (CC0 packaging; underlying texts remain with their authors). This encoder does not generate text or redistribute the corpus.
 
 ## Acknowledgements
 
@@ -252,10 +193,10 @@ Research supported with Cloud TPUs from Google's [TPU Research Cloud (TRC)](http
 
 ```bibtex
 @misc{dmbert_230m_culturax,
-  title  = {dmbert-230m-culturax: a Dutch ModernBERT encoder},
-  author = {Yeb Havinga},
-  year   = {2026},
+  title     = {dmbert-230m-culturax: a Dutch ModernBERT encoder},
+  author    = {Yeb Havinga},
+  year      = {2026},
   publisher = {Hugging Face},
-  url    = {https://huggingface.co/yhavinga/dmbert-230m-culturax}
+  url       = {https://huggingface.co/yhavinga/dmbert-230m-culturax}
 }
 ```

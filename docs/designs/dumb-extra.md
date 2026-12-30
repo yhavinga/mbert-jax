@@ -1,6 +1,6 @@
 # Ontwerp: extra Nederlandse evaluaties voor Dutch ModernBERT (span, token, grammatica)
 
-Status: gebouwd en lokaal getest, 2026-11-08. Code in `github.com/yhavinga/mbert-jax` (`main`, oorspronkelijk code-commit `ae11478`). Protocol, vóór elk resultaat
+Status: gebouwd en lokaal getest, 2026-11-08. Code in `github.com/yhavinga/mbert-jax` (`main`, oorspronkelijk code-commit `b76bd69`). Protocol, vóór elk resultaat
 vastgelegd: `experiments/dumb-extra/protocol.md`; commando's: `experiments/dumb-extra/commands.txt`.
 
 Labels: **[gemeten]** = lokaal gemeten; **[code]** = in de code gelezen of gebouwd; **[lit]** = uit een bron;
@@ -79,6 +79,6 @@ evaluatiedata, nooit pretrainingdata.
 - BLiMP-NL kost ~1 minuut per model (17 modellen in 6 minuten op 4 workers), niet de geschatte 5–7 [gemeten].
 - Uitslag (9 nov): mix verslaat 15% op SQuAD-NL en CoNLL-2002, mixheads op SQuAD-NL; 15% wint op BLiMP-NL en
   SICK-NL. Tabel en kanttekeningen in `docs/LEARNINGS.md`, "Extra evals".
-- `tests/test_task_heads.py::test_sequence_classification_logits_and_loss_path` faalt al op `03cd832` met de
+- `tests/test_task_heads.py::test_sequence_classification_logits_and_loss_path` faalt al op `7e08411` met de
   VM-versies (jax 0.11): `jnp.clip(..., a_min=...)` in het mean-pooling-pad bestaat niet meer. Raakt deze taken niet
   (cls-pooling en token/span-koppen).

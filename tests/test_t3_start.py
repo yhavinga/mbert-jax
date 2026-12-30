@@ -115,7 +115,7 @@ def test_eval_t3_takes_seeds_45_and_46_for_five_tasks_and_not_for_pos(tmp_path):
     fake.mkdir()
     (fake / "sudo").write_text("#!/bin/bash\nexit 1\n")
     (fake / "sudo").chmod(0o755)
-    env = {"PATH": f"{fake}:{os.environ['PATH']}", "HOME": str(tmp_path), "COMMIT": "ae11478", "T3_COMMIT": "c0ffee",
+    env = {"PATH": f"{fake}:{os.environ['PATH']}", "HOME": str(tmp_path), "COMMIT": "b76bd69", "T3_COMMIT": "c0ffee",
            "SHAPE": " ".join(f"{k} {v}" for k, v in SHAPE.items()), "WORKER": "0"}
 
     def out(*jobs):
@@ -204,7 +204,7 @@ SCRIPTS = sorted(T3.glob("*.sh"))
 @pytest.mark.parametrize("script", SCRIPTS, ids=[s.name for s in SCRIPTS])
 def test_the_shell_scripts_parse_and_no_parameter_message_holds_an_apostrophe(script):
     assert subprocess.run(["bash", "-n", str(script)], capture_output=True).returncode == 0
-    # An apostrophe in ${X:?...} opens a quote that swallows the lines after it (eval_v3.sh, fixed in 356f8f2); in a
+    # An apostrophe in ${X:?...} opens a quote that swallows the lines after it (eval_v3.sh, fixed in e7d8f60); in a
     # default (${X:-...}) only a quoted part of a command substitution may hold them, in pairs
     for match in re.finditer(r"\$\{[A-Za-z_][A-Za-z0-9_]*:?([?\-=+])([^}]*)\}", script.read_text()):
         kind, text = match.groups()
@@ -213,7 +213,7 @@ def test_the_shell_scripts_parse_and_no_parameter_message_holds_an_apostrophe(sc
 
 def test_eval_t3_sets_every_variable_before_it_checks_the_jobs(tmp_path):
     """Run with only what the chain passes: an unset variable (a swallowed line) would stop it before the job check."""
-    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "COMMIT": "ae11478", "T3_COMMIT": "c0ffee",
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "COMMIT": "b76bd69", "T3_COMMIT": "c0ffee",
            "SHAPE": " ".join(f"{k} {v}" for k, v in SHAPE.items()), "WORKER": "0"}
     done = subprocess.run(["bash", str(T3 / "eval_t3.sh"), "t3-1959000", "gs://b/ckpt", "nosuchtask:42"],
                           capture_output=True, text=True, env=env)

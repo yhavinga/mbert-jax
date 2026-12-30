@@ -14,7 +14,7 @@
 # The same as X's, also where it may look otherwise: --dataset uonlp/CulturaX --dataset-config nl (with
 # --data-files-list nothing is read through them; they are logged and part of the data state's identity),
 # --checkpoint-every 10000, and no --masking, so the default of the trainer, uniform15: X's 15% single-token masking.
-# Trainer: ~/mbert-jax at 0d92db4, the code of fineweb2-nl-230m-chunk1024 (F) and -rh3 (R) on this VM; X ran on the code
+# Trainer: ~/mbert-jax at e29186c, the code of fineweb2-nl-230m-chunk1024 (F) and -rh3 (R) on this VM; X ran on the code
 # of its time (code.tgz in its scripts directory), as F and R do against X too.
 # Checked on 2026-11-08 (commands.txt, step 4): PRINT_RUN_SCRIPT=1 prints the run script without starting anything; with
 # the 4 differences above undone it is byte-identical to run_culturax-nl-230m-chunk1024.sh.
@@ -41,7 +41,7 @@ if [ -n "${PRINT_RUN_SCRIPT:-}" ]; then
 fi
 pgrep -f '[t]rain_minimal.py|[f]inetune.py|[e]val_windows.py' > /dev/null && { echo "$(hostname): the TPU is in use"; exit 1; }
 pgrep -f '[g]ptnl_mix.py' > /dev/null && { echo "$(hostname): gptnl_mix.py still runs"; exit 1; }
-[ "$(git -C ~/mbert-jax rev-parse --short=7 HEAD)" = 0d92db4 ] || { echo "$(hostname): ~/mbert-jax is not at 0d92db4"; exit 1; }
+[ "$(git -C ~/mbert-jax rev-parse --short=7 HEAD)" = e29186c ] || { echo "$(hostname): ~/mbert-jax is not at e29186c"; exit 1; }
 [ -f ~/cxgptnl_nl_files.txt ] && [ "$(wc -l < ~/cxgptnl_nl_files.txt)" = 64 ] && [ -f ~/heldout.parquet ] \
   && [ -x ~/mbert-jax/.venv/bin/python ] || { echo "$(hostname): run prepare_gptnl.sh mix first"; exit 1; }
 [ "$(md5sum ~/heldout.parquet | cut -d' ' -f1)" = b2f579a876d06eef40c94270537bb7af ] || { echo "$(hostname): held-out file is not the long run's"; exit 1; }

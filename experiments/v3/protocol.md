@@ -28,7 +28,7 @@ rekenen en (2) een z-loss van 1e-4 op de MLM-logits meetelt? En kost dat MLM-ver
 
 Staptijd (mediaan van de Step-regels, 250k–350k): bf16 0,220 s, float32 0,301–0,308 s.
 
-### Wat de fix verandert [afgeleid uit de code van `final-v2` @ `494d4d9`]
+### Wat de fix verandert [afgeleid uit de code van `final-v2` @ `1498fed`]
 
 In v2's bf16-pad was al float32: de LayerNorms (en dus de residual stream), de softmax van de attention (de logits
 werden na de einsum naar float32 gecast, de maskers zijn float32), de som van de values, de MLM-logits en de loss.
@@ -58,7 +58,7 @@ bf16), de einsum query·key met bf16-uitvoer, de schaal 1/√d, de out-projectie
   laagtypen (lm_head, final_layer_norm, `encoder_<i>_ffn`, `encoder_<i>_attention`, embeddings) waarvan een gradiënt
   NaN/inf was, van de loss terug geordend. **[gemeten, CPU]** Verandert geen update (bit voor bit gelijk aan v2).
 - Zonder deze vlaggen zijn model en trainstap bit voor bit die van v2 (fixture gemaakt met de code van `final-v2`
-  @ `494d4d9`, `tests/fixtures/v2_reference.npz`; logits, metrics en parameters na twee stappen, in float32 en bf16).
+  @ `1498fed`, `tests/fixtures/v2_reference.npz`; logits, metrics en parameters na twee stappen, in float32 en bf16).
 
 ### Startpunt
 
@@ -215,7 +215,7 @@ Per arm op checkpoint 100.000, `experiments/v3/eval_v3.sh` (= v2's `eval_v2.sh` 
 | CoNLL-2002 entity-F1, POS LassySmall, POS Alpino | finetune_extra.py | 512, update 32, LR 5e-5 lineair, 3 epochs |
 | BLiMP-NL | eval_blimp_nl.py | PLL-word-l2r over 8.400 paren, float32, één meting |
 
-18 fine-tunes en BLiMP-NL per arm. Code mbert-jax `dumb-extra` @ `ae11478`, de venv's van v2's evaluatie
+18 fine-tunes en BLiMP-NL per arm. Code mbert-jax `dumb-extra` @ `b76bd69`, de venv's van v2's evaluatie
 (vingerafdruk `91a3c3a5f544`), alleen op mbert-mix. De fine-tunes gebruiken v2's tokenizer
 (`yhavinga/dutch-llama-tokenizer`; voor tekst dezelfde ids als (a)): de evaluatie meet de vorm, voor elke arm gelijk.
 Wat tokenizer (a)'s sjablonen (`<s> A </s> B </s>`) bij fine-tunen doen, meet deze ablatie niet.
@@ -293,7 +293,7 @@ config veranderen.
   normaliseert: het patroon is `▁<mask>`, zodat de spatie ervóór bij het masker hoort (zoals de spatie van `▁hoofdstad`
   in de pretraining) en de tekst erna geen extra `▁` krijgt. "de <mask> van" en "kopje <mask>." geven de ids van de
   pretraining. Niet gekozen: de Metaspace-pre-tokenizer met `prepend_scheme=first` (voorstel van 14 nov, hf-release
-  `bf4c368`), omdat die een tekst die met witruimte begint anders tokeniseert dan v2. Gevolg: de schrijfwijze zonder
+  `7ca59ff`), omdat die een tekst die met witruimte begint anders tokeniseert dan v2. Gevolg: de schrijfwijze zonder
   spaties van de v2-kaart (`de<mask>van`) vindt het masker niet meer (de fill-mask-pipeline meldt dan dat er geen masker
   is).
 - **`<|pad|>`.** De inhoud `<pad>` staat al in de woordenschat (id 20.277) en zou altijd dat id krijgen; daarom een

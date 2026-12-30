@@ -12,7 +12,7 @@
 #              CHECKPOINT_EVERY (default 100), eval at 200, system metrics every SYSTEM_METRICS_EVERY (default 100); a
 #              second start resumes it (the float32 piece of the smoke test: COMPUTE_DTYPE=float32, protocol.md
 #              amendment 1)
-# The command is T2's (experiments/final/start_final.sh culturax stable at 1c8f2c7: CulturaX nl, 15% single tokens,
+# The command is T2's (experiments/final/start_final.sh culturax stable at fa05b8a: CulturaX nl, 15% single tokens,
 # 1,024 tokens with packing, --url-blocklist hebban.nl, batch 8 per chip, AdamW, peak 4.8e-4 after 1,250 warmup steps,
 # WSD 1-sqrt to 1e-6, eval on ~/heldout.parquet every 25,000 steps) with T3's shape (18 x 1152, 18 heads, GeGLU 2944,
 # global attention every 3rd layer), tokenizer (a) (~/mbert-t3-tokenizer), v3's fix (--attention-float32 --z-loss 1e-4,

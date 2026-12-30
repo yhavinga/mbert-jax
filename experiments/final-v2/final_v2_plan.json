@@ -2,7 +2,7 @@
  "run": "v2-fw2optout-230m",
  "name_on_release": "yhavinga/dmbert-230m-fineweb2-optout",
  "protocol": "experiments/final-v2/protocol.md",
- "recipe_of": "T2 (final-culturax-230m, epoch2 at 1,306,000; experiments/final/protocol.md, start_final.sh at 1c8f2c7)",
+ "recipe_of": "T2 (final-culturax-230m, epoch2 at 1,306,000; experiments/final/protocol.md, start_final.sh at fa05b8a)",
  "seed": 42,
  "seeds": {"init": 42, "masking": "42 + process index", "data": "42 + pass"},
  "hosts": 4,

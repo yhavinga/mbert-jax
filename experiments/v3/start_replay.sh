@@ -4,7 +4,7 @@
 # arm  zf     v3-replay-zf: --attention-float32 --z-loss 1e-4 --nonfinite-diagnostics
 #      bf16   v3-replay-bf16 (control): --nonfinite-diagnostics only, the bf16 path of dmbert v2
 #      smoke  v3-replay-smoke-LEG_TAG: as zf
-# Every arm is the command of experiments/final-v2/start_v2.sh main (final-v2 @ 43ec0ba: v2's data, schedule and
+# Every arm is the command of experiments/final-v2/start_v2.sh main (final-v2 @ a43dca9: v2's data, schedule and
 # settings, bf16) with these flags, --stop-at-step STOP_AT and its own names; its checkpoint directory
 # gs://t5-dutch-english-usc2/mbert/v3-replay/<run>/ckpt must hold the checkpoint to resume from (the chain copies v2's
 # 250000 there first). PRINT_RUN_SCRIPT=1 prints the trainer command and starts nothing. Environment: COMMIT (required,

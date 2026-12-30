@@ -1,6 +1,6 @@
-"""DBRD and SICK-NL through scripts/dumb/finetune.py: the same batches and results as at 03cd832.
+"""DBRD and SICK-NL through scripts/dumb/finetune.py: the same batches and results as at 7e08411.
 
-The goldens were recorded at 03cd832 (origin/corpus-runs), before the tasks of experiments/dumb-extra were added,
+The goldens were recorded at 7e08411 (origin/corpus-runs), before the tasks of experiments/dumb-extra were added,
 with the VM's versions (jax 0.11.0, flax 0.12.8, optax 0.2.6, datasets 2.18.0). Only the downloads are replaced: the
 datasets by small synthetic ones in the schema of `dbrd` and `maximedb/sick_nl`, the tokenizer by a fixed function;
 data.py's loaders, the split, the shuffles, the collation, the steps and the evaluation are the real ones. A

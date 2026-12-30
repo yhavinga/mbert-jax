@@ -13,10 +13,10 @@ beslist de hoofdsessie met de vooraf vastgelegde regel in LEARNINGS "Open". Yebs
 `optax.apply_if_finite` om de optimizer, epoch 2 anders geshuffled met een eigen seed, exacte hervatting ook over de
 epochgrens, checkpoints elke 100.000 stappen en aan het begin van elke cooldown.
 
-Code: branch `final-run` van mbert-jax, vanaf `gptnl-mix` `a7c2a57` (de nieuwste trainer: `gptnl-mix` bevat
-`corpus-runs` volledig, met G's code `0d92db4`). Commits: `25def26` (blocklist en scan), `6a0ef8a` (trainer: WSD,
-`--skip-nonfinite-updates`, `--url-blocklist`), `501534f` (`gptnl_mix.py` voor het plan van variant (b)), `8f1b1e5`
-(scripts), `79f2a35` (het plan van (b)). Scripts: `experiments/final/` (ook in
+Code: branch `final-run` van mbert-jax, vanaf `gptnl-mix` `2388e40` (de nieuwste trainer: `gptnl-mix` bevat
+`corpus-runs` volledig, met G's code `e29186c`). Commits: `3f5ab39` (blocklist en scan), `3f754f8` (trainer: WSD,
+`--skip-nonfinite-updates`, `--url-blocklist`), `14aa9c7` (`gptnl_mix.py` voor het plan van variant (b)), `346123d`
+(scripts), `990c60b` (het plan van (b)). Scripts: `experiments/final/` (ook in
 `gs://t5-dutch-english-usc2/mbert/final/scripts/`); keten op co1: `mbert-ops/scripts/final_run.sh`,
 `start_branch.sh`, `final_lib.sh`. Blocklistscans: `gs://t5-dutch-english-usc2/mbert/final/blocklist/`. Plan van (b):
 `gs://t5-dutch-english-usc2/mbert/final/plan/` en `experiments/final/final_plan.json`.
@@ -103,7 +103,7 @@ letterlijk uit de HTML-versie; de rest is parafrase of eigen gevolgtrekking, zo 
 - De data: zie "Data". Variant (a): S's eigen bestanden, zonder de 45.781 documenten van `www.hebban.nl` (0,039%
   van de documenten, 35.580.456 tokens, 0,044%). Variant (b): 70% CulturaX + 30% GPT-NL. Bij (b) meet T1 tegen S de
   combinatie van WSD en GPT-NL; vraag 1 gaat dan over het recept, niet over het schema alleen.
-- De trainercode: `final-run` (`0d92db4` plus de wijzigingen hierboven); S draaide op de code van zijn tijd
+- De trainercode: `final-run` (`e29186c` plus de wijzigingen hierboven); S draaide op de code van zijn tijd
   (`code.tgz` in S's `scripts/`), zoals bij G, F en R tegen X.
 - Namen, `--dataset-num-rows` (alleen voor de metriek `data/passes`), `--max-steps 1306000 --stop-at-step
   1040000` van de hoofdrun.
@@ -193,7 +193,7 @@ pass op verschillende stappen (zo liep mC4 2,21 epochs; `test_shares_of_other_si
 globale NumPy-RNG, eenmaal geseed met 42 + proces, en loopt over de passen door. Alleen het schudden van de bins in
 Grain's packing heeft een vaste seed (0); de rijen die erin komen verschillen per pass. Een datastand bewaart pass en
 Grain-stand; een hervatting bouwt de pijplijn van die pass met zijn seed opnieuw en leest tot de index; een stand op
-de laatste batch van een pass gaat verder met de volgende pass (`65fa609`). Nieuw: elke pass logt
+de laatste batch van een pass gaat verder met de volgende pass (`af2153a`). Nieuw: elke pass logt
 `Pass <n> of shard <h>/<H> with seed <42+n-1>` en bij het eind het aantal weggelaten documenten.
 
 Aangetoond in tests (branch `final-run`):
@@ -286,20 +286,20 @@ bevoordeelt 15%-masking en CulturaX.
    `final_eval.sh`): uitvoering en paden van de evaluatie vastgelegd, geen wijziging van een toets of drempel.
    - Uitslagen van de extra evals: `gs://t5-dutch-english-usc2/mbert/final/dumb-extra/<taak>/<naam>--<taak>--seed{42,43,44}.json`;
      BLiMP-NL `gs://t5-dutch-english-usc2/mbert/final/blimp-nl/<naam>.json`; namen als bij de primaire evals.
-   - Alle drie de armen (S opnieuw, T1, T2) op mbert-mix (v4-32, per worker een TPU van 4 chips), met code `ae11478`
+   - Alle drie de armen (S opnieuw, T1, T2) op mbert-mix (v4-32, per worker een TPU van 4 chips), met code `b76bd69`
      (branch `dumb-extra`; `finetune.py` byte voor byte die van `final-run`), venv `~/mbert-dumb/.venv` (`vm.lock`,
      JAX 0.11.0). DBRD@1024 als 12 per chip × 4 chips × 4 accumulatie (update 192), opgevuld tot een veelvoud van
      128; SICK-NL 64 × 4 × 1 zonder opvullen; een vaste verdeling van de jobs over de workers, gelijk voor de drie armen.
-   - Keten `mbert-ops/scripts/final_eval.sh` met het deel per worker `experiments/final/eval_final.sh` (`f510292`) en
-     de beslisregel in `experiments/final/decide.py` (`8954a5c`).
+   - Keten `mbert-ops/scripts/final_eval.sh` met het deel per worker `experiments/final/eval_final.sh` (`739a40c`) en
+     de beslisregel in `experiments/final/decide.py` (`556561f`).
 
 2. **12 nov 2026, ~22:40 CET, hoofdrun bij stap 1.012.690** (hoofdsessie, volgens Yebs vooraf gegeven regel van 10 nov
    "bij zelfstop float32-herstart"; Yeb afwezig): de trainer stopte zichzelf om 22:31 na 57 stappen op rij met
    niet-eindige gradiënten (`RuntimeError: 57 steps in a row up to optimizer_step 1012690 …`; de parameters zijn die
    van vóór die stappen; 1.251 overgeslagen stappen in totaal sinds 520k, eerder hoogstens 9 op rij).
    - Hervat vanaf checkpoint 1.010.000 (met zijn datastand) met `--compute-dtype float32` tot 1.020.000
-     (`COMPUTE_DTYPE=float32 STOP_AT=1020000`, `start_final.sh` @ `1c8f2c7`: zonder `COMPUTE_DTYPE` is het commando
-     van elke tak byte voor byte dat van `f958d01`; de trainercode is ongewijzigd). Daarna verder in bf16 tot
+     (`COMPUTE_DTYPE=float32 STOP_AT=1020000`, `start_final.sh` @ `fa05b8a`: zonder `COMPUTE_DTYPE` is het commando
+     van elke tak byte voor byte dat van `0a00813`; de trainercode is ongewijzigd). Daarna verder in bf16 tot
      1.040.000. Stopt bf16 opnieuw vanzelf, dan weer float32 tot het volgende checkpoint.
    - Geen wijziging van schema, data, toetsen of drempels. De stappen 1.010.000–1.020.000 rekenen in float32 in plaats
      van bf16; tak 2 begint zoals gepland bij 1.040.000.

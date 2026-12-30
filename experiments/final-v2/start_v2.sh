@@ -8,7 +8,7 @@
 #                 CHECKPOINT_EVERY (default 100), eval at 200, system metrics every 100; a second start resumes it
 #      preflight  the main leg's command as v2-fw2optout-230m-preflight[-LEG_TAG] on the final staged data to step 200, a
 #                 checkpoint at the end only, eval at 200, system metrics every 100
-# Every leg is the command of T2's main run (experiments/final/start_final.sh culturax stable at 1c8f2c7) with this
+# Every leg is the command of T2's main run (experiments/final/start_final.sh culturax stable at fa05b8a) with this
 # data: --data-files-list ~/fw2optout_files.txt (the share of kept/train of stage_optout.py, columns text and url) with
 # --url-blocklist hebban.nl, --eval-file ~/fw2optout_heldout.parquet (kept/test less what is also in kept/train),
 # --dataset-num-rows of ~/fw2optout_files.rows (kept/train less hebban.nl, for the metric data/passes only), the

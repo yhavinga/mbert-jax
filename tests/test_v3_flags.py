@@ -1,6 +1,6 @@
 """The stability flags of dmbert v3: --attention-float32 (query, key, RoPE and attention logits in float32) and --z-loss.
 
-Without them the model and the train step are those of dmbert v2 bit for bit (fixture made on final-v2 @ 494d4d9 by
+Without them the model and the train step are those of dmbert v2 bit for bit (fixture made on final-v2 @ 1498fed by
 tests/v2_reference_outputs.py); with them the bf16 attention comes closer to the float32 model, and the objective
 gains the z-loss while the logged loss stays the MLM loss.
 """

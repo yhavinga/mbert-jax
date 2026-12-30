@@ -9,7 +9,7 @@
 #          robbert-2023-rawoffsets  RobBERT-2023 with its tokenizer's shifted offsets left as they are (squadnl:42 only,
 #                         a diagnostic: what they cost; hf_encoders.load_tokenizer)
 #          epoch2-1306000 T2, the final run's model (DBRD@512 only), converted as eval_final.sh does and fine-tuned with
-#                         the code of all its other evaluations (ae11478 in ~/mbert-dumbx), not this branch's
+#                         the code of all its other evaluations (b76bd69 in ~/mbert-dumbx), not this branch's
 #   task   dbrd512, sicknl, squadnl, conll2002, pos-lassysmall, pos-alpino; seed 42, 43 or 44
 # The commands are eval_final.sh's (protocol.md "Evaluatie" of the final run, extra evals of dumb-extra) but DBRD at
 # --max-length 512, the most RoBERTa's learned positions hold, with the update of DBRD@1024 (12 x 4 chips x 4 = 192):
@@ -19,7 +19,7 @@
 #   extra     finetune_extra.py, 8 x 4 x 1 = 32, LR 5e-5 falling linearly to 0 without warmup, 3 epochs, padding to
 #             128; squadnl --max-length 384 --doc-stride 128, the token tasks --max-length 512
 #   blimp     scripts/eval_blimp_nl_hf.py, PLL-word-l2r over the 8,400 pairs, float32
-# Code: this branch at COMMIT in ~/mbert-robbert, T2's in ~/mbert-dumbx at ae11478; venv ~/mbert-dumb/.venv (nothing is
+# Code: this branch at COMMIT in ~/mbert-robbert, T2's in ~/mbert-dumbx at b76bd69; venv ~/mbert-dumb/.venv (nothing is
 # installed). Converted models, data and run directories in $ROOT (/dev/shm/robbert_eval); compile caches
 # ~/robbert/jaxcache (RobBERT) and ~/dumb/jaxcache (T2, as its DBRD@1024).
 # Results (a job with a result is skipped, so a second start continues), under $OUT = gs://.../mbert/final/robbert:
@@ -32,7 +32,7 @@
 set -euo pipefail
 [ $# -ge 1 ] || { echo "usage: COMMIT=<commit> bash eval_robbert.sh JOB..."; exit 1; }
 COMMIT=${COMMIT:?set COMMIT to the commit of branch robbert-compare}
-T2_COMMIT=ae114789bf2eae153e4e3bea579299a617dcd417
+T2_COMMIT=b76bd69480b869becaa9d3a847e4d2d2f8965502
 M=gs://t5-dutch-english-usc2/mbert
 OUT=${OUT:-$M/final/robbert}
 DATA=$M/dumb-extra/data

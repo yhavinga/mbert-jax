@@ -26,7 +26,7 @@ Markering:
   4,8e-4).
 - **Held-out:** vooraf uit de trainingsdata gehaald, met hashes bewezen afwezig (bij T2 zat de held-out-slice per
   ongeluk in de training: LEARNINGS, correctie 20 nov).
-- **Evaluatie:** zoals v2 en de ablatie, met de eval-venvs (vingerafdruk `91a3c3a5f544`, `mbert-dumbx` @ `ae11478`),
+- **Evaluatie:** zoals v2 en de ablatie, met de eval-venvs (vingerafdruk `91a3c3a5f544`, `mbert-dumbx` @ `b76bd69`),
   plus de memorisatietest en de held-out-evals zoals bij v2.
 - **Beslisregel** vooraf, naar het model van v2's regel: T3 (hoofdtak) tegen T2, met de drempelvorm van de ablatie;
   ook wat de tak tegen T2 en wat de hoofdtak tegen de tak betekent. Uitkomsten: vervangt T2 / naast T2 / niet
@@ -36,7 +36,7 @@ Markering:
 
 ## 2. Code
 
-mbert-jax, branch `t3`, vanaf `v3` @ `356f8f2` (de trainer met `--attention-float32`, `--z-loss`, `--seed`,
+mbert-jax, branch `t3`, vanaf `v3` @ `e7d8f60` (de trainer met `--attention-float32`, `--z-loss`, `--seed`,
 `--nonfinite-diagnostics` en tokenizer (a); de trainercode zelf is in deze branch niet veranderd). Nieuw, alleen in
 `experiments/t3/`:
 
@@ -77,11 +77,11 @@ met vocab 32.128, inclusief de norms, de MLM-head (dense + norm) en de decoder-b
 `scripts/convert_flax_to_hf.py` naar een gewoon `ModernBertForMaskedLM` met de logits van het JAX-model (≤ 1e-3
 relatief, top-1 overal gelijk, voorbij het lokale venster); en `transformers.ModernBertConfig` met T3's volle vorm geeft
 op het meta-device precies 317.106.304 parameters. De conversie voor de fine-tunes (`convert_gcs_checkpoint.py` @
-`ae11478`) leidt het aantal heads af als hidden/64 = 18; dat klopt alleen omdat de head-dimensie 64 is.
+`b76bd69`) leidt het aantal heads af als hidden/64 = 18; dat klopt alleen omdat de head-dimensie 64 is.
 
 ## 4. Data: die van T2 [Yeb]
 
-**Wat T2 trainde [parafrase, `experiments/final/protocol.md` en `start_final.sh` @ `1c8f2c7`; gemeten, bucket]:**
+**Wat T2 trainde [parafrase, `experiments/final/protocol.md` en `start_final.sh` @ `fa05b8a`; gemeten, bucket]:**
 `uonlp/CulturaX`, config nl, revisie `6a8734bc69fefcbb7735f4f9250f43e4cd7a442e`, alle 128 bestanden (117.392.666
 documenten), 32 per worker in de lijst `~/culturax_nl_files.txt` van die worker
 (`gs://t5-dutch-english-usc2/mbert/final/staging/culturax_nl_files-w<N>.txt`, met grootte en sha256 per bestand in
@@ -299,7 +299,7 @@ herstart overgeslagen:
 standaard mbert-corpus (die de keten al heeft); met `EVAL_VM=mbert-mix` neemt de keten daarvoor `final_eval_mix.lock`
 (ten hoogste 12 u wachten) en zet hij `~/mbert-t3` daar op dezelfde commit. Op beide dezelfde controle vóór de
 evaluatie: de venvs `~/mbert-dumb/.venv` en `~/mbert-jax/.venv` met vingerafdruk `91a3c3a5f544` en `~/mbert-dumbx` op
-`ae11478`, op alle 4 workers.
+`b76bd69`, op alle 4 workers.
 
 Elke `gcloud … tpu-vm ssh` met `timeout 900` en `ConnectTimeout`/`ServerAlive`; de keten stopt alleen zijn eigen
 trainers (op hun runnaam), verwijdert niets en eindigt op `DONE …` of `FAILED: …`, gevolgd door de `EXIT`-regel.
@@ -332,7 +332,7 @@ bestaat, zoals de echte.
 | T2 | `epoch2-1306000` (`yhavinga/dmbert-230m-culturax`) | `gs://…/mbert/final-culturax-230m-epoch2/ckpt_keep/1306000` | fine-tunes bestaan (`gs://…/mbert/final/…`, DBRD@512 in `gs://…/mbert/final/robbert/dumb/`); memorisatietest en held-out-evals nieuw (T3's steekproef) |
 | A, A2 (ablatie) | `abl-a-100000`, `abl-a2-100000` | | bestaan (`gs://…/mbert/v3-ablation/…`): alleen voor de ruis van de pretraining |
 
-T2's fine-tune-uitslagen worden hergebruikt: dezelfde code (`ae11478`), venvs (vingerafdruk `91a3c3a5f544`) en
+T2's fine-tune-uitslagen worden hergebruikt: dezelfde code (`b76bd69`), venvs (vingerafdruk `91a3c3a5f544`) en
 hardware (v4-32, per worker een TPU van 4 chips). De keten controleert code en vingerafdruk vóór elke evaluatie; wijken
 ze af, dan `FAILED`.
 
@@ -542,7 +542,7 @@ stappen (`SYSTEM_METRICS_EVERY=25`, nieuw in `start_t3.sh`, alleen voor de smoke
 - **T2:** de uitslagen van 42–44 bestaan en worden hergebruikt (`gs://…/mbert/final/dumb/`, `final/dumb-extra/<taak>/`,
   DBRD@512 in `final/robbert/dumb/`; daar leest `decide_t3.py` ze, zoals `decide_v2.py`). T2 krijgt 45 en 46 van die
   vijf taken erbij: `eval_t3.sh` met T2's vorm (`SHAPE_T2`) op `gs://…/mbert/final-culturax-230m-epoch2/ckpt_keep/1306000`,
-  naam `epoch2-1306000`, dezelfde code (`ae11478`), venvs en vingerafdruk (`91a3c3a5f544`, door de keten gecontroleerd),
+  naam `epoch2-1306000`, dezelfde code (`b76bd69`), venvs en vingerafdruk (`91a3c3a5f544`, door de keten gecontroleerd),
   in de evaluatie van de tak (§9, stap 8) op de VM van die evaluatie (`EVAL_VM`), na de jobs van T3-tak; daarna
   hergebruikt. Uitslagen in `gs://…/mbert/t3/dumb/epoch2-1306000--<taak>--seed{45,46}.json` en
   `gs://…/mbert/t3/dumb-extra/<taak>/…`; T2's eigen mappen blijven ongewijzigd. **[gemeten, 22 nov]** T2's uitslagen van
@@ -578,7 +578,7 @@ stappen (`SYSTEM_METRICS_EVERY=25`, nieuw in `start_t3.sh`, alleen voor de smoke
 `seeds` (standaard de drie van het protocol; T2's regel en zijn tests ongewijzigd); `eval_t3.sh` (punt 7);
 `start_t3.sh` (`SYSTEM_METRICS_EVERY`, punt 6). Op co1 `mbert-ops/scripts/t3_run.sh`: het stuk in float32, `PLAN` en
 `PLAN_T2`, de `DONE`-regel met `VRAAG 1`, en een gegeven `T3_COMMIT` vervangt nu de vastgepinde commit in
-`dx/t3/commit.txt` (de eerste start schreef daar `d31b234`; zonder deze wijziging nam een latere herstart zonder
+`dx/t3/commit.txt` (de eerste start schreef daar `04c704b`; zonder deze wijziging nam een latere herstart zonder
 `T3_COMMIT` weer de oude code).
 
 ### Amendement 2 (27 nov 2026, hoofdsessie; vóór de herstart van de tak-eval)

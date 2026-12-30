@@ -4,8 +4,8 @@ Status: written on 2026-11-08, before the training of this experiment starts. Ch
 started are added below under "Amendments", dated, and never replace the text above them.
 
 Data code: branch `gptnl-mix` of mbert-jax (`experiments/gptnl/gptnl_mix.py`, run by `prepare_gptnl.sh`): the token
-counts at `f855872`, the plan at `d3a85ee` and the shares at `7fb2392f17968411afce2a1dd367ca34532f056e`, whose
-`experiments/gptnl/cxgptnl_plan.json` is that plan. Trainer: `~/mbert-jax` on mbert-mix at `0d92db4`. Scripts: `gs://t5-dutch-english-usc2/mbert/gptnl/scripts/`
+counts at `a038b5e`, the plan at `9c200ba` and the shares at `f0adf1438aa235a881ce0dabc66e58a5f8fb2243`, whose
+`experiments/gptnl/cxgptnl_plan.json` is that plan. Trainer: `~/mbert-jax` on mbert-mix at `e29186c`. Scripts: `gs://t5-dutch-english-usc2/mbert/gptnl/scripts/`
 (= `experiments/gptnl/` of that branch). Token counts: `gs://t5-dutch-english-usc2/mbert/gptnl/lengths/`. Plan and
 selections: `gs://t5-dutch-english-usc2/mbert/gptnl/plan/`. Shares: `gs://t5-dutch-english-usc2/mbert/gptnl/shares/`.
 Run: `gs://t5-dutch-english-usc2/mbert/culturax-gptnl-nl-230m-chunk1024/`. Commands: `commands.txt`.
@@ -43,7 +43,7 @@ DBRD (the full batches of its 2,224 test examples) and 4,864 for SICK-NL; k for 
   653,000 steps, so its learning rate at every step up to 300,000 is X's.
 - The run name `culturax-gptnl-nl-230m-chunk1024` in `--checkpoint-dir`, `--wandb-project`, `--wandb-run-name`,
   `--tracking-sync-dir` and the log and exit files.
-- The trainer code: G runs at `0d92db4` (as F and R); X ran on the code of its time (`code.tgz` in
+- The trainer code: G runs at `e29186c` (as F and R); X ran on the code of its time (`code.tgz` in
   `gs://t5-dutch-english-usc2/mbert/culturax-nl-230m-chunk1024/scripts/`). F and R are compared with X across the
   same difference.
 
@@ -51,7 +51,7 @@ The same as X's: model, optimizer, learning rate and warmup, 4 hosts with 32 seq
 packing with long documents split into pieces, seeds, `--checkpoint-every 10000`, the held-out eval
 (`--eval-file $HOME/heldout.parquet`, every 25,000 steps, 50 batches), and `--dataset uonlp/CulturaX
 --dataset-config nl` (with `--data-files-list` nothing is read through them; they are logged and part of the data
-state's identity). No `--masking`, as X had none: the default of `0d92db4` is `uniform15`, X's 15% single-token
+state's identity). No `--masking`, as X had none: the default of `e29186c` is `uniform15`, X's 15% single-token
 masking (F and R pass `--masking uniform15` explicitly, which is the same). Checked on 2026-11-08 (`commands.txt`,
 step 4): the run script that `start_cxgptnl.sh` writes, with the 4 differences above undone, is byte-identical to
 `run_culturax-nl-230m-chunk1024.sh` in X's scripts directory. The diff of the two:
@@ -261,14 +261,14 @@ texts. Every file has the single column `text` (string), zstd, row groups of at 
 How it went, on 2026-11-08 next to the training of `fineweb2-nl-230m-chunk1024-rh3` (R) on the same VM
 (`commands.txt`):
 
-- count (`f855872`), 10:45-11:17 UTC: started with 16 processes per host and stopped by me at 10:48, as R's step
+- count (`a038b5e`), 10:45-11:17 UTC: started with 16 processes per host and stopped by me at 10:48, as R's step
   time rose 5-8% (4.13 steps per second against 4.41 before); continued with 8 processes per host, the 124 files
   already in the bucket skipped. 1,605-1,691 s per host for the second start. Each host first found its token counts
   of 2,000 CulturaX documents equal to `count_tokens.py`'s.
-- plan (worker 0): a first start, at `e8fdfa7`, stopped on its check against `long_run_hosts`, as it should: its
+- plan (worker 0): a first start, at `d834d24`, stopped on its check against `long_run_hosts`, as it should: its
   split of CulturaX was taken from X's data states, whose process indices were not the worker numbers by step
-  300,000. Fixed in `d3a85ee`; the second start, at `d3a85ee`, ran 11:19-11:22.
-- mix (`7fb2392`), 11:23-11:35: 324-330 s reading (8 files at a time per host), then 64 files written per host (4 at
+  300,000. Fixed in `9c200ba`; the second start, at `9c200ba`, ran 11:19-11:22.
+- mix (`f0adf14`), 11:23-11:35: 324-330 s reading (8 files at a time per host), then 64 files written per host (4 at
   a time, ~23 s each); 712-744 s per host. 15 to 16 GB of the boot disk free afterwards (27 to 29 GB before).
 - R's speed (steps per second between samples, checkpoints included; the trainer's own mean `Step:` time per 1,000
   steps): before 4.41 (22,300-24,500) and 0.2252 s (18,000-24,999); counting with 16 processes 4.13; with 8

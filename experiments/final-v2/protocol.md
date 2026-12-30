@@ -24,7 +24,7 @@ ook bij ≥ 40 mld tokens, < 40 mld wachten." Uitgewerkt in de opdracht van de h
 
 ## Code
 
-mbert-jax, branch `final-v2`, vanaf `final-run` `fe96902` (T2's code: de trainer van `1c8f2c7`, ongewijzigd). Nieuw,
+mbert-jax, branch `final-v2`, vanaf `final-run` `7a277cf` (T2's code: de trainer van `fa05b8a`, ongewijzigd). Nieuw,
 alleen in `experiments/final-v2/`:
 
 | bestand | wat |
@@ -44,7 +44,7 @@ Tests: `tests/test_final_v2_stage.py`, `tests/test_final_v2_memtest.py`, `tests/
 
 ## Het model en het recept: exact T2
 
-| onderdeel | waarde (gelijk aan T2, `experiments/final/protocol.md` en `start_final.sh` @ `1c8f2c7`) |
+| onderdeel | waarde (gelijk aan T2, `experiments/final/protocol.md` en `start_final.sh` @ `fa05b8a`) |
 |---|---|
 | model | ModernBERT 230M: 22 lagen, hidden 1.024, 16 heads, intermediate 1.536, globale attention elke 3e laag, lokaal venster 128, RoPE 160k/10k; 230.110.592 parameters |
 | tokenizer | `yhavinga/dutch-llama-tokenizer` (vocab 32.128 met `<mask>`) |
@@ -149,7 +149,7 @@ De bucketmappen van de smoke-test en de preflight blijven staan (verwijderen all
 | R23 | RobBERT-2023-base (`DTAI-KULeuven/robbert-2023-dutch-base`) | — | bestaan: `gs://…/mbert/final/robbert/` |
 
 De uitslagen van T2 en R23 worden hergebruikt, omdat V met dezelfde code, venv en hardware draait: fine-tune-code
-`ae11478` (`~/mbert-dumbx`), venv `~/mbert-dumb/.venv` (JAX 0.11.0, libtpu 0.0.44; vingerafdruk van de pakketlijst
+`b76bd69` (`~/mbert-dumbx`), venv `~/mbert-dumb/.venv` (JAX 0.11.0, libtpu 0.0.44; vingerafdruk van de pakketlijst
 `91a3c3a5f544` op alle 4 workers van mbert-mix, 15 nov, gelijk aan die van `~/mbert-jax/.venv`), mbert-mix met per
 worker een TPU van 4 chips. De keten controleert code en vingerafdruk vóór de evaluatie; wijken ze af, dan `FAILED`
 (dan eerst T2 opnieuw, ~30 min, als amendement).
@@ -161,7 +161,7 @@ Gelijk aan T2's protocol (amendement 1) en aan `experiments/robbert/protocol.md`
   (12 × 4 chips × 4) resp. 256 (64 × 4 × 1), DBRD opgevuld tot een veelvoud van 128; seeds 42, 43, 44;
   `test_accuracy` na epoch 3; n = 2.112 resp. 4.864.
 - **DBRD@512**: dezelfde instellingen als DBRD@1024 met `--max-length 512` (het commando van `eval_robbert.sh` @
-  `5398bb9`, dat T2's DBRD@512 maakte met code `ae11478`).
+  `c82f167`, dat T2's DBRD@512 maakte met code `b76bd69`).
 - **SQuAD-NL v1.1** (F1), **CoNLL-2002** (entity-F1), **POS LassySmall** en **POS Alpino** (UPOS): `finetune_extra.py`,
   LR 5e-5 lineair naar 0 zonder warmup, update 32, 3 epochs, seeds 42, 43, 44.
 - **BLiMP-NL**: zero-shot, PLL-word-l2r, 8.400 paren, float32, één getal.
@@ -234,7 +234,7 @@ verrassing is; ze verandert de regel niet.
    de run: een commit verplaatst de HEAD van de worktree, en een herstart van de keten doet dan de setup opnieuw terwijl
    de trainer loopt (`mbert-ops/HANDOVER-dmbert-v2.md` §0, open punt 1). De regel "Geldigheid van de run" hierboven
    vraagt een amendement vóór de evaluatie; dit amendement komt erna (evaluatie 20 nov 08:03–08:55 CET). De evaluatie
-   draaide met ongewijzigde code, toetsen, drempels en beslisregel (keten op `43ec0ba`).
+   draaide met ongewijzigde code, toetsen, drempels en beslisregel (keten op `a43dca9`).
    - **Waarom geen regel 2.** Geen van de drie bursts gaf een zelfstop: in bf16 werd tot ~70% van de stappen
      overgeslagen (`apply_if_finite`), maar hoogstens 5 op rij, dus de stop van de trainer na 50 op rij kwam niet, en
      daarmee ook niet het automatische float32-stuk.
@@ -253,7 +253,7 @@ verrassing is; ze verandert de regel niet.
      `STOP_AT`, tot 1.306.000 (keten `v2c1116d`). De stappen 350.001–356.400 van het stuk zijn daarmee vervangen door
      dezelfde stappen op dezelfde data, ook in float32. [gemeten, coördinatorlog `logs/w0.log` van de run: de starts
      met `Compute dtype: float32` hervatten van `micro_step: 340000` en `micro_step: 350000`]
-   - **Uitkomst** [gemeten, `card_facts.py` (mbert-jax `hf-release-v2` `6f9bede`) op het coördinatorlog en de
+   - **Uitkomst** [gemeten, `card_facts.py` (mbert-jax `hf-release-v2` `e224512`) op het coördinatorlog en de
      datastand van stap 1.306.000, 20 nov]: het eindcheckpoint is in bf16 gerekend voor de stappen 1–250.000,
      270.001–280.000 en 320.001–340.000 (280.000 stappen) en in float32 voor 250.001–270.000, 280.001–320.000 en
      340.001–1.306.000 (1.026.000 stappen); parameters, optimizerstate en logits waren altijd float32. In totaal 34
@@ -263,7 +263,7 @@ verrassing is; ze verandert de regel niet.
      340.000 hebben `Skipped: 34`. Kosten: ~0,30 s per stap in float32 tegen 0,22 s in bf16 (+38%); training klaar
      20 nov 08:03.
    - **Niet veranderd.** Schema, data en volgorde (een hervatting met de datastand van het checkpoint gaat exact verder),
-     trainer- en startcode (`43ec0ba`; `COMPUTE_DTYPE` en `STOP_AT` waren al opties van `start_v2.sh`), evaluatie,
+     trainer- en startcode (`a43dca9`; `COMPUTE_DTYPE` en `STOP_AT` waren al opties van `start_v2.sh`), evaluatie,
      toetsen, drempels en beslisregel.
    - **Les over de NaN-regel.** Regel 3 neemt aan dat een gelogde `Loss: nan` een uitgevoerde update is. Met
      `optax.apply_if_finite` is een gelogde NaN juist een overgeslagen stap met gave parameters; in burst 2 zette de

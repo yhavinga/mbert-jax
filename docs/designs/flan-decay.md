@@ -1,7 +1,7 @@
 # Ontwerp: FLAN met gemaskeerde antwoorden in de decay van Dutch ModernBERT 230M
 
 Status: ontwerp, 2026-11-03; gebouwd en getest onder tag `exp/flan-decay` (zie `docs/LEARNINGS.md`, "FLAN in de decay").
-Code gelezen op commit `43e7f68`. Metingen in dit document zijn lokaal gedaan op kleine steekproeven.
+Code gelezen op commit `9f0b278`. Metingen in dit document zijn lokaal gedaan op kleine steekproeven.
 
 Labels: **[gemeten]** = lokaal gemeten; **[code]** = gelezen in de code; **[lit]** = uit een bron,
 zie de bronnenlijst; **[voorstel]** = eigen ontwerpkeuze.

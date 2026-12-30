@@ -1,19 +1,19 @@
 #!/bin/bash
 # On one worker of mbert-mix (v4-32, us-central2-b), started by final_v2_run.sh on co1: this worker's share of the
 # evaluations of one arm of experiments/final-v2/protocol.md ("Evaluatie"), detached from ssh. As
-# experiments/final/eval_final.sh (the evaluation of T2, f510292), with the same commands, code, venv and result
+# experiments/final/eval_final.sh (the evaluation of T2, 739a40c), with the same commands, code, venv and result
 # layout, and three more kinds of job:
 #   COMMIT=<dumb-extra code commit> V2_COMMIT=<final-v2 commit> bash eval_v2.sh NAME CKPT JOB...
 # JOB is <task>:<seed> with task dbrd1024, dbrd512 or sicknl (scripts/dumb/finetune.py), squadnl, conll2002,
 # pos-lassysmall or pos-alpino (scripts/dumb/finetune_extra.py), or "blimp" (scripts/eval_blimp_nl.py), "memtest"
 # (experiments/final-v2/memtest.py) or "heldout" (scripts/eval_windows.py on both held-out sets):
 #   dbrd1024  finetune.py --task dbrd --max-length 1024, 12 per chip x 4 chips x 4 accumulation = 192, padding to 128
-#   dbrd512   the same at --max-length 512: the command of eval_robbert.sh (robbert-compare 5398bb9) for T2's DBRD@512
+#   dbrd512   the same at --max-length 512: the command of eval_robbert.sh (robbert-compare c82f167) for T2's DBRD@512
 #   sicknl    finetune.py --task sicknl --max-length 512, 64 x 4 x 1 = 256, no padding
 #             all three --epochs 3, constant LR 5e-5, AdamW with weight decay 0.01
-#   extra     the command of dumbx.sh at ae11478: 8 x 4 x 1 = 32, LR 5e-5 falling linearly to 0 without warmup,
+#   extra     the command of dumbx.sh at b76bd69: 8 x 4 x 1 = 32, LR 5e-5 falling linearly to 0 without warmup,
 #             3 epochs, padding to 128; squadnl --max-length 384 --doc-stride 128, the token tasks --max-length 512
-#   blimp     the command of blimp.sh at ae11478: PLL-word-l2r over the 8,400 pairs, float32, --export-head 0
+#   blimp     the command of blimp.sh at b76bd69: PLL-word-l2r over the 8,400 pairs, float32, --export-head 0
 #   memtest   memtest.py of ~/mbert-v2 at V2_COMMIT on $OUT/memtest/memsample.parquet (md5 of memsample.json), float32
 #   heldout   eval_windows.py of ~/mbert-v2 at V2_COMMIT, --windows 1024, on HELDOUT_V2 (~/fw2optout_heldout.parquet,
 #             md5 of its .md5) and on ~/heldout.parquet (CulturaX nl_part_00097_first40000, md5 b2f579a8...)

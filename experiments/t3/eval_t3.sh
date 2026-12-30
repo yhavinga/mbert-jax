@@ -18,12 +18,12 @@
 # dbrd1024, dbrd512, sicknl, squadnl and conll2002, 42-44 for the POS tasks (protocol.md, amendment 1):
 #   dbrd1024  finetune.py --task dbrd --max-length 1024, 6 per chip x 4 chips x 8 accumulation = 192, padding to 128
 #             (amendment 2: T2 ran 12 x 4 x 4; T3 at 12 needs 31.46G of HBM, above the 30.75G of a v4 chip)
-#   dbrd512   the same at --max-length 512 (the command of eval_robbert.sh at 5398bb9 for T2's DBRD@512)
+#   dbrd512   the same at --max-length 512 (the command of eval_robbert.sh at c82f167 for T2's DBRD@512)
 #   sicknl    finetune.py --task sicknl --max-length 512, 64 x 4 x 1 = 256, no padding
 #             all three --epochs 3, constant LR 5e-5, AdamW with weight decay 0.01
-#   extra     the command of dumbx.sh at ae11478: 8 x 4 x 1 = 32, LR 5e-5 falling linearly to 0 without warmup,
+#   extra     the command of dumbx.sh at b76bd69: 8 x 4 x 1 = 32, LR 5e-5 falling linearly to 0 without warmup,
 #             3 epochs, padding to 128; squadnl --max-length 384 --doc-stride 128, the token tasks --max-length 512
-#   blimp     the command of blimp.sh at ae11478: PLL-word-l2r over the 8,400 pairs, float32, --export-head 0
+#   blimp     the command of blimp.sh at b76bd69: PLL-word-l2r over the 8,400 pairs, float32, --export-head 0
 #   memtest   memtest.py on $OUT/memtest/memsample.parquet (md5 of memsample.json), float32
 #   heldout   eval_windows.py --windows 1024 on ~/heldout.parquet (T3's held-out) and on HELDOUT_V2
 # The fine-tunes, BLiMP-NL, memtest and heldout use T2's tokenizer (yhavinga/dutch-llama-tokenizer): for text its ids
@@ -42,7 +42,7 @@
 # Queue files: $LOGDIR/NAME_w<N>.{log,pid,exit} (~/logs/final_eval/), the log and exit file at the end also in
 # $OUT/eval/logs/NAME/. Prints "started <pid>", or "running <pid>" when this NAME's queue already runs here (nothing
 # started), or a refusal and exit code 1.
-# No apostrophe in a ${X:?message}: it opens a quote that swallows the lines after it (eval_v3.sh, fixed in 356f8f2).
+# No apostrophe in a ${X:?message}: it opens a quote that swallows the lines after it (eval_v3.sh, fixed in e7d8f60).
 # Environment overrides, for the dry run only: WORKER CODE PY PYT ROOT OUT LOGDIR DATA M HELDOUT_V2 HELDOUT_V2_MD5 HELDOUT_MD5.
 set -euo pipefail
 [ $# -ge 3 ] || { echo "usage: COMMIT=<commit> T3_COMMIT=<commit> SHAPE=<flags> bash eval_t3.sh NAME CKPT JOB..."; exit 1; }

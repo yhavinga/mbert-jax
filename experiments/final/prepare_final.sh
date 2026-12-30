@@ -4,7 +4,7 @@
 #   setup  every worker: ~/mbert-final at COMMIT; the venv PY (~/mbert-jax/.venv) checked against vm.lock, the
 #          held-out file's md5, ~/culturax_nl_files.txt with S's 32 files of this worker
 #   scan   every worker: blocklist_scan.py over ~/culturax_nl_files.txt, the rows of www.hebban.nl and other
-#          subdomains of hebban.nl, to $F/blocklist/culturax-w<N>.json (done 9 Nov 23:36 at 25def26)
+#          subdomains of hebban.nl, to $F/blocklist/culturax-w<N>.json (done 9 Nov 23:36 at 3f5ab39)
 #   check  every worker, variant culturax: the staged files are those of the scan, with their rows and a column url;
 #          the trainer leaves the scanned rows out itself (--url-blocklist hebban.nl)
 #   plan   worker 0, variant culturax+gptnl: gptnl_mix.py plan for 653,000 steps, CulturaX's blocked rows passed

@@ -8,7 +8,7 @@ Logboek van de Dutch ModernBERT (`dmbert`)-experimenten op de TRC-TPU's (project
 |---|---|
 | code | `github.com/yhavinga/mbert-jax` (`main`, plus tags `exp/anneal`, `exp/mix-heads`, `exp/flan-decay` voor de niet-opgenomen ablaties) |
 |---|---|
-| code | `github.com/yhavinga/mbert-jax` (publiek). Branches: `main` (`cabf5d4`), `masking-variants` (`dcaa042`), `token-counts`, `phase2048` (`54f05bf`), `corpus-runs` (`019a9ef`), `anneal` (`88544c8`), `mix-heads` (`7bbdb60`) |
+| code | `github.com/yhavinga/mbert-jax` (publiek). Branches: `main` (`813eafb`), `masking-variants` (`a84194b`), `token-counts`, `phase2048` (`afe2005`), `corpus-runs` (`fc8a261`), `anneal` (`5356dab`), `mix-heads` (`f0775dd`) |
 | runs, checkpoints, logs | `gs://t5-dutch-english-usc2/mbert/<run>/` (`ckpt/` houdt de laatste 3, `ckpt_keep/` elk 100.000e en 653000, `logs/`, `tracking/` met de Trackio-DB) |
 | DUMB-uitslagen | `gs://t5-dutch-english-usc2/mbert/masking/dumb/` (`<stap>--<taak>--seed<n>.json`, `mix-<stap>--...`, `summary-final.json`, `lrsweep/` op v6e, `lrsweep-v4/`) |
 | tokentelling | `gs://t5-dutch-english-usc2/mbert/token-counts/summary.json` |
@@ -129,7 +129,7 @@ SICK-NL test, 3 seeds (mix bij 8e-6: 2 seeds), beide CulturaX-modellen op 653k, 
   residual): matmuls rekenen op TPU ook bij float32-compute standaard met bf16-passes, en float32 kost maar ~13%.
 - Clipping op 1,0 helpt niet: één NaN maakt de globale norm NaN en daarmee alle gewichten.
 - Herstel: `nan_guard.sh` stopt de trainer voordat de checkpointrotatie gezonde checkpoints weggooit; dan hervatten
-  vanaf het laatste gezonde checkpoint met `COMPUTE_DTYPE=float32` (`start_mc4.sh`, corpus-runs `9faf24b`). Een korte
+  vanaf het laatste gezonde checkpoint met `COMPUTE_DTYPE=float32` (`start_mc4.sh`, corpus-runs `09ec16c`). Een korte
   brug terug naar bf16 werkte bij mC4 niet; de rest van de mC4-run loopt daarom vanaf 75.000 in float32 (0,283 s per
   stap tegen ~0,25 in bf16, ~5 uur extra). De precisie verschilt daarmee van de CulturaX- en FineWeb-2-runs.
 - Voor een eindrun: `optax.apply_if_finite` om de optimizer, zodat een stap met niet-eindige gradiënten wordt
@@ -197,7 +197,7 @@ DUMB, vast protocol, 3 seeds, exact op k/n gerekend:
 ### CulturaX + GPT-NL (G): volgens de regel "geen verschil", nominaal slechter op SICK-NL (2026-11-10)
 
 G = `culturax-gptnl-nl-230m-chunk1024`: 70% CulturaX + 30% GPT-NL, 15% maskering, tot stap 300.000 (9 nov 06:15 –
-10 nov 01:05). Protocol `experiments/gptnl/protocol.md`, beslissing met `decide_g.py` (gptnl-mix `a7c2a57`), exact op
+10 nov 01:05). Protocol `experiments/gptnl/protocol.md`, beslissing met `decide_g.py` (gptnl-mix `2388e40`), exact op
 k/n. DUMB, vast protocol, 3 seeds:
 
 | model @300k | DBRD | SICK-NL |
@@ -385,7 +385,7 @@ Uitslagen in `gs://t5-dutch-english-usc2/mbert/masking/dumb/lrsweep-v4/` (`<naam
 ### FLAN in de decay: helpt zero-shot, niet fine-tuning; FLAN niet in de eindrun (2026-11-07)
 
 Arm F = S + 20.000 stappen met 90% CulturaX op 5% losse tokens en 10% FLAN (gemaskeerde antwoorden), arm W = S +
-20.000 stappen op 5% (`anneal-u15-uniform5`), verder gelijk (protocol met amendement 1, `flan-decay` `bd6ddca`;
+20.000 stappen op 5% (`anneal-u15-uniform5`), verder gelijk (protocol met amendement 1, `flan-decay` `4632168`;
 beslissing in `gs://t5-dutch-english-usc2/mbert/flan-decay/decision.json`). DUMB vast protocol, 3 seeds:
 
 | model | DBRD@512 | SICK-NL |
@@ -422,7 +422,7 @@ Zero-shot met de MLM-head (`<answer> <mask>`, gemiddelde over 3 Nederlandse temp
 
 ### Extra evals: mix wint op QA en NER, 15% op grammatica en SICK-NL (2026-11-09)
 
-Protocol `experiments/dumb-extra/protocol.md` (code `ae11478`; uitslag en amendementen `27a9d07`). Vier fine-tunetaken
+Protocol `experiments/dumb-extra/protocol.md` (code `b76bd69`; uitslag en amendementen `57a01c2`). Vier fine-tunetaken
 bij LR 5e-5, update 32, lineaire decay zonder warmup, 3 epochs, seeds 42/43/44, test na de laatste epoch; BLiMP-NL
 zero-shot (PLL-word-l2r, 8.400 paren, één getal per model). Samenvatting `gs://…/mbert/dumb-extra/summary.json`,
 BLiMP-NL per model in `gs://…/mbert/blimp-nl/`. Alle 72 fine-tunes en 17 BLiMP-runs compleet, 9 nov vóór 09:15.
@@ -479,21 +479,21 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
 
 ## Eindruns, releases en aanvullende proeven
 
-- **Mix met aparte heads** (`mix-heads`, `e9c9fd6`; scripts in `gs://t5-dutch-english-usc2/mbert/mixheads/scripts/`):
+- **Mix met aparte heads** (`mix-heads`, `53f0eb9`; scripts in `gs://t5-dutch-english-usc2/mbert/mixheads/scripts/`):
   `--mix-heads rate2` geeft head 0 de losse tokens en de spans op 15%, head 1 de spans op 50% en de prefix; encoder en
   decoder (embedding-matrix) gedeeld. +1.081.728 parameters (+0,47%), +0,4% staptijd (smoke op v6e). `shared` is
   exact de oude code. Export met `convert_flax_to_hf.py --export-head 0` geeft een gewone `ModernBertForMaskedLM`;
   DUMB neemt head 0. Run `culturax-nl-230m-chunk1024-mixheads` start op `mbert-corpus` na FineWeb-2-mix
   (gestart 2026-11-04 21:07), na het wisselen van de FineWeb-2-share voor CulturaX. Fine-tunen neemt `model` en
   `prediction_head` (= head 0: dense + norm) over; alleen de lineaire classifier is nieuw, head 1 valt weg. DUMB met
-  `EXPORT_HEAD=0` (DUMB-driver, corpus-runs `019a9ef`): zonder die optie weigert `verify_ckpt.py` de extra heads.
+  `EXPORT_HEAD=0` (DUMB-driver, corpus-runs `fc8a261`): zonder die optie weigert `verify_ckpt.py` de extra heads.
   CPU-proef op mixheads@100k: held-out-steekproef 1,058 / 76,3%, trainer-EVAL 1,104 / 75,3%. Eval op stap 50k en
   100k gelijk aan mix met gedeelde head (1,223 tegen 1,217; 1,104 tegen 1,099).
 - **Lange anneals** (na de FLAN-proef): 15% @653k + 65.300 stappen (10% van de run) bij 10% en bij 5%.
 - **Fine-tuneprotocol bij LR 5e-5** (8 nov ochtend, mbert-corpus): DBRD en SICK-NL, 3 seeds, voor S (alleen DBRD),
   B, C, W, F, mC4, FineWeb-2-mix, de twee lange anneals en FineWeb-2 15% (op mbert-mix), naar `lrsweep-v4/`. Zo
   vergelijken we de kandidaten ook bij een LR die dichter bij het optimum ligt, en is B tegen C bij die LR te scheiden.
-- **FineWeb-2 met rehydration** (`rehydration`, vanaf corpus-runs `03cd832`; protocol in
+- **FineWeb-2 met rehydration** (`rehydration`, vanaf corpus-runs `7e08411`; protocol in
   `gs://t5-dutch-english-usc2/mbert/rehydration/protocol.md`): run `fineweb2-nl-230m-chunk1024-rh3`, het recept van
   FineWeb-2 15% met `--stop-at-step 300000`, op een share waarin elk document met kans w/3 blijft (w het
   rehydration-gewicht voor nld_Latn tot 3 herhalingen: clustergrootte 1–3 → 1, 4–9 → 2, 10–44 → 3, 45–123 → 2,
@@ -501,13 +501,13 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
   herhaling. De gestagede share bevat alleen `text`; de clustergrootte komt per bestand met range requests van HF.
   Vergelijking op 300k met FineWeb-2 15% en CulturaX 15%. Start 8 nov na de DUMB op mbert-mix, ~19 uur
   (`scratchpad/rh3_mix.sh`: run, bewaren van 100k/200k/300k, NaN-stop, DUMB, DBRD@1024 van R, F en X op 300k).
-- Rehydration-share (7 nov, `rehydration` `71e4c49`, protocol `469d33a`): 77.892.669 van 147.301.270 documenten
+- Rehydration-share (7 nov, `rehydration` `5e593bc`, protocol `16c273d`): 77.892.669 van 147.301.270 documenten
   (52,9%), 13,05 mld tokens per host (exact, uit de token-telling); de aantallen per gewichtsklasse zijn exact die van
   FineWeb-2's `distributions/nld_Latn.json` (gewogen precies 233.693.423). Alle 540 gecontroleerde segmenten gelijk aan
   de bron. Documenten met w = 2 of 3 zijn korter (602 en 629 tokens tegen 768), dus de blootstelling is 0,238·w. Bij
   300k leest R ~71% van zijn share; de share raakt op rond stap 420.000. Het aandeel dat blijft verschilt sterk per
   bronbestand (72% bij `000_*`, 33% bij `004_*`). De training van FineWeb-2 liep tijdens het schrijven 2–3% trager.
-- **CulturaX + GPT-NL** (8 nov, `gptnl-mix` `9763eae`, protocol `experiments/gptnl/protocol.md`, data in
+- **CulturaX + GPT-NL** (8 nov, `gptnl-mix` `1c56b9a`, protocol `experiments/gptnl/protocol.md`, data in
   `gs://…/mbert/gptnl/`): run G = `culturax-gptnl-nl-230m-chunk1024`, het commando van de CulturaX 15%-run met alleen
   andere data, rijen en naam, tot stap 300.000. GPT-NL-revisie `117b13ee`, 20 collecties, alleen `language == nl`:
   32,57 mld tokens beschikbaar (openraadsinformatie 17,2, officiële bekendmakingen 3,3, woogle 3,0, rechtspraak 2,5,
@@ -516,22 +516,22 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
   documenten, exacte herhalingen (vooral openraadsinformatie-part2), GPT-NL-teksten die ook in CulturaX staan, en de
   40.000 held-out-documenten (die waren in X trainingsdata; G's EVAL-loss is daarom niet met X te vergelijken).
   Start na de rehydration-proef (`scratchpad/gptnl_mix.sh`, ~9 nov 08:00, ~19 uur), dan DUMB en DBRD@1024.
-- **Extra Nederlandse evals** (8 nov, `dumb-extra` code-commit `ae11478`, ontwerp `docs/designs/dumb-extra.md`,
+- **Extra Nederlandse evals** (8 nov, `dumb-extra` code-commit `b76bd69`, ontwerp `docs/designs/dumb-extra.md`,
   protocol `experiments/dumb-extra/protocol.md`): BLiMP-NL (zero-shot, 8.400 paren), SQuAD-NL v1.1, CoNLL-2002 NER,
   UD-POS (LassySmall, Alpino), data vastgepind in `gs://…/mbert/dumb-extra/data/`. WiC-NL kan niet: de zinnen komen
   uit SoNaR-500 (IvdNT). CoNLL-2002 mag volgens zijn README alleen voor onderzoek in de context van de shared task;
   publiceren van die getallen is een keuze van Yeb. De nieuwe taken fine-tunen met update 32, LR 5e-5 en lineaire
   decay zonder warmup (DUMB's Trainer), anders dan DBRD/SICK-NL. Draaien op een vrije v4-32;
   geschat ~2,5 uur voor de zes 653k-modellen, BLiMP ~30 min. Uitslag: zie "Extra evals" hierboven.
-- **Extra evals van de 300k-referenties van G** (amendement van 9 nov, `spec_300k.txt`, `27a9d07`): dezelfde vier
+- **Extra evals van de 300k-referenties van G** (amendement van 9 nov, `spec_300k.txt`, `57a01c2`): dezelfde vier
   fine-tunetaken voor X (`300000`), FineWeb-2 (`fw2-300000`) en R (`fw2rh3-300000`) op 300k, 36 jobs op mbert-corpus
   9 nov 09:18–10:01 (`scratchpad/dumbx_300k.sh`), uitslag in "Extra evals" hierboven. G krijgt dezelfde fine-tunes en
   BLiMP-NL als hij klaar is.
-- **Controle van de lange anneals**: S + 65.300 stappen bij 15% (`anneal-u15-uniform15-65300`, anneal `88544c8`), met
+- **Controle van de lange anneals**: S + 65.300 stappen bij 15% (`anneal-u15-uniform15-65300`, anneal `5356dab`), met
   DUMB bij 2e-5 en 5e-5 en DBRD@1024; daarna DBRD@1024 voor FineWeb-2 15% @653k. Klaar ~8 nov 14:00.
 
-- **Eindrun, gebouwd** (10 nov 00:50; mbert-jax `final-run` `f958d01`, protocol `experiments/final/protocol.md`
-  `f02ead9`, keten `mbert-ops/scripts/final_run.sh`, overdracht `mbert-ops/HANDOVER-final.md`):
+- **Eindrun, gebouwd** (10 nov 00:50; mbert-jax `final-run` `0a00813`, protocol `experiments/final/protocol.md`
+  `a3d6a46`, keten `mbert-ops/scripts/final_run.sh`, overdracht `mbert-ops/HANDOVER-final.md`):
   - **Schema.** WSD: warmup 1.250, constant 4,8e-4, cooldown 1-sqrt naar 1e-6 over 20,37% (Hägele et al. 2024:
     winst stabiliseert rond 20%). Hoofdrun stabiel tot 520.000 → tak 1 (cooldown 520k–653k) → hoofdrun tot
     1.040.000 → tak 2 (cooldown 1.040k–1.306k). Samen 1.439.000 stappen, ~94–100 uur.
@@ -558,12 +558,12 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
     amendement) pas bij ≥10 op rij, de zelfstop van de trainer (50 op rij) of een achteruitgang van loss of EVAL. Zonder de guard was dit de NaN-stop van mC4 en mask30 geweest ("NaN in bf16 hangt aan de data").
     **Zelfstop 12 nov 22:31** bij 1.012.690: 57 niet-eindige stappen op rij (totaal 1.251 sinds 520k; eerder hoogstens 9
     op rij, EVAL-loss rond 0,867). Hervat 22:37 vanaf 1.010.000 in float32 tot 1.020.000, daarna bf16 tot 1.040.000
-    (protocol amendement 2, `final-run` `1c8f2c7`/start_final.sh `COMPUTE_DTYPE`). Tak 2 schuift ~2–3 uur op.
+    (protocol amendement 2, `final-run` `fa05b8a`/start_final.sh `COMPUTE_DTYPE`). Tak 2 schuift ~2–3 uur op.
     **Tak 2 klaar** (13 nov 01:25–19:12 op mbert-corpus): 1.040.000 → 1.306.000 in bf16, geen enkele overgeslagen stap,
     `ckpt_keep/1306000` bewaard; T2-evaluatie en `decide.py`: **eindmodel T2** (zie hieronder).
-  - **Tak 1 op mbert-mix** (10 nov 15:30; overdracht `mbert-ops/HANDOVER-final-mix.md`, `final-run` `6a7e49f`): CulturaX
+  - **Tak 1 op mbert-mix** (10 nov 15:30; overdracht `mbert-ops/HANDOVER-final-mix.md`, `final-run` `eec87f4`): CulturaX
     per worker gelijk aan mbert-corpus (sha256 van alle 128 bestanden, ook tegen de LFS-sha256 van HF), `VM`
-    instelbaar in `final_lib.sh`/`start_branch.sh` zonder de pin `f958d01` te veranderen. Op 520k draaien `stable`
+    instelbaar in `final_lib.sh`/`start_branch.sh` zonder de pin `0a00813` te veranderen. Op 520k draaien `stable`
     (mbert-corpus) en `epoch1` (mbert-mix) tegelijk; scheelt ~9 uur. Na de hervatting op 520k seedt de trainer de
     maskering opnieuw (42 + procesindex): dezelfde documenten per batch, andere maskers dan een doorlopende run.
   - **Vraag 1 beslist: T1 schaadt tegen S** (12 nov 06:20; `decide.py --question 1`, `gs://…/mbert/final/decision-q1.json`;
@@ -603,7 +603,7 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
     (+1,56, drempel 0,86) en gelijk op DBRD@1024 (−0,19, drempel 0,43), CoNLL-2002 (0,00), POS (−0,12, +0,02) en
     BLiMP-NL (+0,35). Het geval "S beter dan beide" doet zich dus niet voor. T2 mist net als T1 `hebban.nl`, de bron
     van DBRD, en haalt op DBRD toch het niveau van S.
-  - **RobBERT door onze evaluatie** (14 nov 02:00–03:41 op mbert-mix; mbert-jax `robbert-compare` `5398bb9`, protocol
+  - **RobBERT door onze evaluatie** (14 nov 02:00–03:41 op mbert-mix; mbert-jax `robbert-compare` `c82f167`, protocol
     `experiments/robbert/protocol.md`, rapport `mbert-ops/dx/final/robbert-compare.md` (intern, bevat CoNLL),
     `gs://…/mbert/final/robbert/`). RobBERT-2023-base (`DTAI-KULeuven/robbert-2023-dutch-base`) en RobBERT-2026
     (`pdelobelle/robbert-2026`, een NeoBERT: RoPE, SwiGLU, 28 lagen, 275M, voorgetraind op 512) als JAX-modellen
@@ -624,7 +624,7 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
       SQuAD haalt antwoordposities uit de offsets: met de offsets van de tokenizer F1 68,21 / EM 14,12, gecorrigeerd
       (`trim_offsets` uit) 84,08 / 73,63 (seed 42). Hun opgave (F1 69,3 / EM 46,7) is SQuAD-NL v2.0 uit DUMB, 2
       epochs bf16, dus geen gelijke maat; de verschoven offsets kunnen een deel verklaren (niet vast te stellen).
-  - **T2 klaargezet voor HF** (14 nov 09:55–10:50; mbert-jax `hf-release` `bf4c368`; privé staging
+  - **T2 klaargezet voor HF** (14 nov 09:55–10:50; mbert-jax `hf-release` `7ca59ff`; privé staging
     `yhavinga/dmbert-230m-culturax-staging` @ `8ec7198`; rapporten `gs://…usc2/mbert/final/hf-release/`): conversie
     naar `ModernBertForMaskedLM` (230.110.592 parameters), logits JAX = PyTorch (top-1 332/332, max verschil 1,3e-3,
     ook voorbij het lokale venster van 128), tokenizer/config byte-gelijk aan de bestaande dmbert-repo, offsets van de
@@ -634,14 +634,14 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
       andere ids geeft dan in de pretraining (fill-mask: hoofdstad op plek 31); `de<mask>van` werkt (0,996). Voorstel
       (gemeten, niet toegepast): Metaspace-pre-tokenizer met `prepend_scheme=first`, `<mask>` met `lstrip`,
       `legacy: false` — ids gelijk op 40.000 held-out documenten; besluit van Yeb.
-    - **Gepubliceerd 14 nov ~13:00** (Yeb akkoord; RobBERT-offsetnotitie ingeklapt in `<details>`, mbert-jax `449b795`):
+    - **Gepubliceerd 14 nov ~13:00** (Yeb akkoord; RobBERT-offsetnotitie ingeklapt in `<details>`, mbert-jax `cc97e19`):
       `yhavinga/dmbert-230m-culturax` vervangen door T2 in één commit + `super_squash_history` (head `b28496e`, 1 commit,
       8 bestanden sha256 gelijk aan staging), staging verwijderd; het oude model is weg. Tokenizer ongewijzigd (de
       `<mask>`-met-spaties-fix niet toegepast; de kaart legt de schrijfwijze uit).
-  - **Evaluatie** (10 nov 14:40; `final-run` `8954a5c` `decide.py`, `f510292` `eval_final.sh`, keten
+  - **Evaluatie** (10 nov 14:40; `final-run` `556561f` `decide.py`, `739a40c` `eval_final.sh`, keten
     `mbert-ops/scripts/final_eval.sh`, overdracht `mbert-ops/HANDOVER-final-eval.md`): alle drie de armen op mbert-mix,
     ~25–30 min per arm; `decide.py` exact op breuken, 42 tests, op echte uitslagen gelijk aan `decide_g.py` en
-    `decide_r.py`. Protocol-amendement 1 (`3539158`): paden en uitvoering van de evals, vóór elke uitslag.
+    `decide_r.py`. Protocol-amendement 1 (`92df726`): paden en uitvoering van de evals, vóór elke uitslag.
 
 - **Opt-out-gefilterde FineWeb-2-nl klaar: `kept/` 100,8 mln. documenten, 73,5 mld tokens** (14 nov 15:49 – 15 nov 14:32 op
   de CPU's van de 8 v4-workers; repo `fineweb2-nl-optout` `f13ff2a`; rapport `mbert-ops/notes/fineweb2-nl-optout.md`;
@@ -661,7 +661,7 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
     server, 87.903 documenten) is afgekapt door de hoofdsessie: blijft `robots_error` (lijst `work/fetch3-skipped.parquet`).
     Verschuiving `kept/` → `excluded/`: 120.652 documenten, 62,9 M tokens (0,12% / 0,09%; vooral `robots_ai` en
     `robots_ai_extended`). **Definitief `kept/train`: 100.687.582 documenten, 73,38 mld tokens.**
-- **dmbert v2 klaargezet op mbert-mix** (15 nov; mbert-jax `final-v2` `eac89ed`, protocol en beslisregel `43ec0ba` vóór de
+- **dmbert v2 klaargezet op mbert-mix** (15 nov; mbert-jax `final-v2` `a67c6c5`, protocol en beslisregel `a43dca9` vóór de
   start; keten `mbert-ops/scripts/final_v2_run.sh` TAG `v2c1115a`, log `logs/final_v2_run.log`, overdracht
   `HANDOVER-dmbert-v2.md`). Recept exact T2 op `kept/train`; de keten wacht op de marker
   `gs://…/fineweb2-nl-optout/work/final-fwo1115a.done` (na de robots_error-herhaling), controleert ≥ 40 mld tokens, staget,
@@ -708,7 +708,7 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
       (+11,0), gelijk op SICK-NL → **B: naast T2**.
     - Held-out kruiselings: v2 op CulturaX-tekst 81,2%, T2 op de opt-out-FineWeb-2 79,0% (v2 op zijn eigen held-out
       81,6%). **Correctie 20 nov:** T2's "held-out" op CulturaX (82,3%, loss 0,7291) is géén held-out: de slice
-      `nl_part_00097_first40000` zat in T2's trainingsdata (protocol `final-run` `fe96902` r. 147–149: "in (a)
+      `nl_part_00097_first40000` zat in T2's trainingsdata (protocol `final-run` `7a277cf` r. 147–149: "in (a)
       trainingsdata"; alle 128 CulturaX-nl-bestanden, 2 passes; 39.994 van de 40.000 teksten getraind, 6 waren hebban.nl).
       De vergelijking "op hun eigen corpus" zette dus v2-held-out tegen T2-trainingsdata. Memorisatietest:
       bij geen van beide een verschil train − test (voor T2 alleen een controle op v2's documenten). Een memorisatietest
@@ -718,7 +718,7 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
       ~2–3 punten op SICK-NL/SQuAD/CoNLL; een model "zonder opt-out-schendingen" is dus niet gratis, maar blijft
       boven of gelijk aan RobBERT-2023 op de beslissende taken.
     - **Gepubliceerd 20 nov ~09:30** als [`yhavinga/dmbert-230m-fineweb2-optout`](https://huggingface.co/yhavinga/dmbert-230m-fineweb2-optout)
-      (publiek, niet gated; HF 1 commit `cf25fbc`; kaart mbert-jax `hf-release-v2` `e5d1d9c`; staging en controles op w0
+      (publiek, niet gated; HF 1 commit `cf25fbc`; kaart mbert-jax `hf-release-v2` `97136e4`; staging en controles op w0
       van mbert-mix, logits HF − JAX ≤ 1,8e-4, top-1 332/332, tokenizer byte-gelijk aan T2; geen modelbestanden naar
       co1). Kaart van `dmbert-230m-culturax` gelijkvormig gemaakt (alleen README, gesquasht tot 1 commit `be6e82c`,
       gating ongewijzigd); beide verwijzen naar elkaar, dezelfde tabel (met RobBERT-2023-base) en de memorisatietest (op
@@ -730,7 +730,7 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
       gesquasht (oude geschiedenis als bundle in `scratch-scripts/`), kaart linkt naar `c4ca0c5`; HF nu `d40ada1` (v2)
       en `b08806f` (T2), elk één commit, gating ongewijzigd.
 - **dmbert v3, vormablatie: geen vorm duidelijk beter dan A; volgens de regel beslist Yeb tussen B en C** (21 nov 21:37;
-  `mbert-ops/dx/v3-ablation/decision.md`, mbert-jax `v3` @ `356f8f2`). Vijf armen van ~230M, 100k stappen op 32 CulturaX-
+  `mbert-ops/dx/v3-ablation/decision.md`, mbert-jax `v3` @ `e7d8f60`). Vijf armen van ~230M, 100k stappen op 32 CulturaX-
   bestanden, tokenizer (a), z-loss + fp32-softmax: alle armen **0 overgeslagen stappen** in bf16 vanaf stap 0. Fine-tunes
   (gemiddelde [seed-range]) A / A2 / B / C / D: SICK-NL 83,18 / 83,50 / 81,54 / 81,79 / 82,87; DBRD@512 95,31 / 95,33 / 95,38 /
   94,90 / 95,45; SQuAD-NL 81,49 / 80,48 / 81,27 / 80,69 / 81,70; CoNLL-2002 90,06 / 90,73 / 91,44 / 90,46 / 90,40; POS LassySmall
@@ -739,8 +739,8 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
   C beter op BLiMP (+0,85), verder overal "gelijk"; D nergens beter. B en C vallen allebei 1,4–1,6 lager op SICK-NL
   (binnen de drempel). C (16 lagen) traint ~13% sneller (0,225 tegen 0,26 s/stap). Twee bugs onderweg: Google's
   `healthagent` vulde `/var/log` op mbert-mix w1/w2; een apostrof in een `:?`-melding van `eval_v3.sh` slikte de
-  variabelen in (fix `356f8f2`); c en d zijn daarom op mbert-corpus geëvalueerd met dezelfde venvs (fingerprint gecontroleerd).
-- **dmbert v3, replay-toets geslaagd** (20 nov 19:58; mbert-jax `v3` @ `d0fd800`, rapport `mbert-ops/dx/v3-replay/report.md`).
+  variabelen in (fix `e7d8f60`); c en d zijn daarom op mbert-corpus geëvalueerd met dezelfde venvs (fingerprint gecontroleerd).
+- **dmbert v3, replay-toets geslaagd** (20 nov 19:58; mbert-jax `v3` @ `2686742`, rapport `mbert-ops/dx/v3-replay/report.md`).
   Vanaf v2's checkpoint 250.000 dezelfde batches tot 350.000 in bf16 met z-loss 1e-4 en float32 attentie-logits/softmax:
   **0 overgeslagen stappen** (v2 in bf16 had drie bursts in dit bereik), loss per 10k-blok −0,003 … +0,003 tegen v2's
   float32-stukken, EVAL +0,002 … +0,003 (eis ≤ 0,010); 0,26 s/stap (+20% tegen gewone bf16). De vormablatie (A, B, C, D, A2;
@@ -767,7 +767,7 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
   akkoord 1 dec, publicatie 5 dec; openbaar, ongegated zoals `dmbert-230m-fineweb2-optout`; in de collectie naast dat
   model). Run `t3o/t3-fw2optout-317m` op mbert-corpus, 1 dec 10:19 – 6 dec 01:00 (4,6 dagen, ~0,30 s per stap), 1.306.000
   stappen (cooldown vanaf 1.040.000, ~2,2 passes), bf16 de hele run, 0 overgeslagen stappen, één losse gradiëntpiek
-  (2,31 bij 836.350). Keten `mbert-ops/scripts/t3o_run.sh` (gemaakt uit `t3_run.sh`), code `t3` @ `3fb7f33`
+  (2,31 bij 836.350). Keten `mbert-ops/scripts/t3o_run.sh` (gemaakt uit `t3_run.sh`), code `t3` @ `1e0bb47`
   (`experiments/t3o/`, protocol vóór de eerste stap); data opnieuw gestaged met v2's eigen code en per worker gelijk aan
   v2's shares (100.687.582 documenten). Beslisregel van T3, gemiddelden over 42–46 (POS 42–44):
   **vraag 1, T3o − v2: helpt** — beter op SICK-NL (87,71 tegen 84,26), SQuAD-NL F1 (85,54 / 82,84), CoNLL-2002 (92,90 /
@@ -775,7 +775,7 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
   **Vraag 2, T3o − T3-tak (CulturaX, zelfde tokens): geen verschil**; alleen CoNLL-2002 slechter (−0,73, drempel 0,67).
   Held-out-verlies (opt-out-test, float32) 0,725 tegen v2 0,760; tijdens de training lag T3o vanaf 100.000 stappen
   steeds 0,025–0,036 onder v2. Memorisatie (v2's steekproef): train − test MLM-verlies +0,0011 [−0,026; +0,029] p 0,94,
-  spans helemaal goed 1 / 0 van 3.000: geen memorisatie aantoonbaar. Export (`hf-release-t3` `562143a`, w1-CPU) en
+  spans helemaal goed 1 / 0 van 3.000: geen memorisatie aantoonbaar. Export (`hf-release-t3` `2b602d4`, w1-CPU) en
   controles vanaf de Hub met transformers 4.57.1 en 5.23.0: logit-verschil 1,4e-3, top-1 332/332, fill-mask
   "hoofdstad" 0,993; grootte en LFS-sha256 gelijk.
 - **`eval_windows.py` in bf16 geeft NaN bij de 317M-modellen** (T3-hoofd, T3-tak en T3o: verlies NaN, accuracy ~0 in de
@@ -787,7 +787,7 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
 - **T3 gepubliceerd als [`yhavinga/dmbert-317m-culturax`](https://huggingface.co/yhavinga/dmbert-317m-culturax)**
   (1 dec; openbaar, gated `auto` zoals de 230M-modellen; in de collectie "Dutch ModernBERT (dmbert)"). `main` = de tak
   (2 epochs, 1.306.000; beter of gelijk bij fine-tuning, SQuAD-NL +1,1 F1 boven `epoch3`), branch `epoch3` = de hoofdrun
-  (3 epochs, 1.959.000; lager MLM-verlies, BLiMP-NL 95,50). Omgezet met de T2-route (`hf-release-t3` `a790fef`:
+  (3 epochs, 1.959.000; lager MLM-verlies, BLiMP-NL 95,50). Omgezet met de T2-route (`hf-release-t3` `0268cba`:
   `stage_release.sh` met `SHAPE_ARGS` en `COMPARE_FILES`; kaart en `publish_t3_hf.py` in `experiments/t3/release/`),
   CPU van mbert-corpus w1/w2. Controles lokaal en vanaf de Hub: 317.106.304 parameters, top-1 332/332, tokenizer-
   bestanden gelijk aan `dmbert-230m-culturax`, fill-mask "hoofdstad" 0,998 / 0,999; grootste logit-verschil JAX–PyTorch
@@ -797,7 +797,7 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
   verlies `main` −0,014 [−0,042; +0,014] p 0,31, `epoch3` −0,012 [−0,039; +0,015] p 0,39; spans helemaal goed 0 / 2 en
   0 / 3 van 3.000; geen memorisatie aantoonbaar, ook niet na het derde epoch.
 - **T3 helpt (vraag 1, beslissend): beter dan T2 op SICK-NL, SQuAD-NL, CoNLL-2002 en BLiMP-NL, nergens slechter**
-  (1 dec 01:16; keten `t3a1201a`, `t3` @ `dab2d07`; rapport `mbert-ops/dx/t3/report.md`). Hoofdrun tot 1.959.000 (1,5×
+  (1 dec 01:16; keten `t3a1201a`, `t3` @ `cfc7102`; rapport `mbert-ops/dx/t3/report.md`). Hoofdrun tot 1.959.000 (1,5×
   de data van T2), EVAL-verlies 0,666, 0 NONFINITE en 0 overgeslagen stappen over de hele run. T3-hoofd tegen T2
   (gemiddelde seeds 42–46, POS 42–44; drempel seed-range 42–44 of |A − A2|): DBRD@1024 96,45 / 96,12 (+0,33, gelijk),
   **SICK-NL 88,52 / 86,75 (+1,76 > 1,40)**, DBRD@512 +0,54 (gelijk), **SQuAD-NL F1 85,58 / 84,41 (+1,17 > 1,02)**,
@@ -807,7 +807,7 @@ Op 300k, de referenties van G (amendement van 9 nov, klaar 10:01; `gs://…/mber
   extra data in het derde epoch niet; DBRD@1024 paste voor 317M niet bij 12 per chip (amendement 2); een oude werkkopie
   in `/dev/shm` op w0 blokkeerde de eind-eval (8 GB nodig).
 - **T3-tak helpt (voorlopig, vraag 2, beslist niets)** (27 nov 17:12; keten `t3a1122b` → na amendement 2 `t3a1127a`,
-  `t3` @ `dab2d07`; rapport `mbert-ops/dx/t3/report-branch.md`). De tak (epoch 2 vanaf 1.040.000, decay tot 1.306.000 =
+  `t3` @ `cfc7102`; rapport `mbert-ops/dx/t3/report-branch.md`). De tak (epoch 2 vanaf 1.040.000, decay tot 1.306.000 =
   T2's tak 2, zelfde data en tokens) tegen T2; gemiddelde over seeds 42–46 (POS 42–44), drempel = seed-range 42–44 of
   |A − A2|: DBRD@1024 96,69 / 96,12 (+0,57, drempel 0,85: gelijk), SICK-NL 88,20 / 86,75 (**+1,45 > 1,17: beter**), DBRD@512
   +0,63 (gelijk), SQuAD-NL F1 86,69 / 84,41 (**+2,28 > 1,02: beter**), CoNLL-2002 93,63 / 91,80 (**+1,83 > 0,67: beter**), POS

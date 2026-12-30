@@ -11,9 +11,9 @@
 #             mbert/dbrd1024/dumb/tables/w0-3.txt, "dbrd 1024 12 4 128"), as G's DBRD@1024
 #   sicknl    finetune.py --task sicknl --max-length 512, 64 x 4 x 1 = 256, no padding (dumb_mix_v6e.sh)
 #             both --epochs 3, constant LR (finetune.py has no schedule), AdamW with weight decay 0.01
-#   extra     the command of dumbx.sh at ae11478: 8 x 4 x 1 = 32, LR 5e-5 falling linearly to 0 without warmup,
+#   extra     the command of dumbx.sh at b76bd69: 8 x 4 x 1 = 32, LR 5e-5 falling linearly to 0 without warmup,
 #             3 epochs, padding to 128; squadnl --max-length 384 --doc-stride 128, the token tasks --max-length 512
-#   blimp     the command of blimp.sh at ae11478: PLL-word-l2r over the 8,400 pairs, float32, --export-head 0
+#   blimp     the command of blimp.sh at b76bd69: PLL-word-l2r over the 8,400 pairs, float32, --export-head 0
 # Code: a checkout of mbert-jax at COMMIT in $CODE (~/mbert-dumbx, as dumbx.sh); the venv of the DUMB rounds ($PY,
 # ~/mbert-dumb/.venv, vm.lock; nothing is installed). The model is converted once per worker (--params-only, read in
 # place) and checked with verify_ckpt.py, into $ROOT/ckpt<NAME>.

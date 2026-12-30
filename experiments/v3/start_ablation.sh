@@ -7,7 +7,7 @@
 #      d   22 x 1024, GeGLU 1536, 16 heads, every 2nd layer
 #      a2  a with --seed 43 (another initialization, data order and masking: the pretraining noise of a)
 #      smoke-<arm>-<tag>  that arm's command to STOP_AT (default 200) under its own name, a checkpoint at the end only
-# T2's recipe (experiments/final/start_final.sh culturax stable at f958d01: CulturaX nl, 15% single tokens, 1,024 tokens,
+# T2's recipe (experiments/final/start_final.sh culturax stable at 0a00813: CulturaX nl, 15% single tokens, 1,024 tokens,
 # packing, --url-blocklist hebban.nl, batch 128, AdamW, peak 4.8e-4 after 1,250 warmup steps, WSD with a 1-sqrt cooldown
 # to 1e-6, held-out eval on ~/heldout.parquet) over 100,000 steps with a cooldown of 20,000, on the files of
 # stage_ablation.sh (~/v3abl_files.txt), with tokenizer (a) (~/mbert-v3-tokenizer, build_tokenizer_v3.py) and v3's

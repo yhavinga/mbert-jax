@@ -2,7 +2,7 @@
 # worker a single-host TPU of its own 4 chips. Nothing here creates a TPU: use a VM that exists and is idle (dumbx.sh
 # and blimp.sh refuse while a trainer, an eval or a fine-tune runs on it).
 # Code: github.com/yhavinga/mbert-jax (main) at COMMIT. Scripts: $B (copies of experiments/dumb-extra/).
-COMMIT=ae114789bf2eae153e4e3bea579299a617dcd417
+COMMIT=b76bd69480b869becaa9d3a847e4d2d2f8965502
 B=gs://t5-dutch-english-usc2/mbert/dumb-extra/scripts
 M=gs://t5-dutch-english-usc2/mbert
 VM=mbert-mix   # or mbert-corpus: whichever v4-32 is idle when this runs

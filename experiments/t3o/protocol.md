@@ -31,7 +31,7 @@ toont het; het verschil met `start_v2.sh main` is precies vorm, tokenizer, fix e
 De `kept/train` van `gs://t5-dutch-english-usc2/mbert/data/fineweb2-nl-optout` volgens v2's plan
 (`final-v2/data/plan.json`, sha256 `0d7843fa…`): 100.687.582 documenten, ~73,4 mld tokens; ~2,2 passes bij 1.306.000
 stappen. `t3o_run.sh` staget de shares opnieuw met v2's eigen code (`prepare_v2.sh` en `stage_optout.py` op
-`43ec0ba`) en **eist** dat shares, overlap en blocklist-scan per worker gelijk zijn aan die van v2; anders `FAILED`.
+`a43dca9`) en **eist** dat shares, overlap en blocklist-scan per worker gelijk zijn aan die van v2; anders `FAILED`.
 
 **Held-out:** die van v2 (`kept/test` zonder wat ook in `kept/train` staat, 22.591 documenten, md5 `34a7f646…`).
 **Memorisatiesteekproef:** die van v2 (`final-v2/memtest/memsample.parquet`, md5 `93305af1…`), zodat T3o en v2 op

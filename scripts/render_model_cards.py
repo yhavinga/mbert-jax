@@ -16,6 +16,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COLLECTION_URL = "https://huggingface.co/collections/yhavinga/dutch-modernbert-dmbert-6ad88daa5fd4ce2106e7901a"
+ARXIV_ID = "2612.48583"
+PAPER_URL = f"https://arxiv.org/abs/{ARXIV_ID}"
+PAPER_TITLE = "Dutch ModernBERT: Pretraining, Design Ablations, and Text-and-Data-Mining Opt-Out Filtering"
 
 # Exact 3-seed (seeds 42, 43, 44) evaluation fractions across all six models (plus 317m-culturax epoch3).
 SCORES_3SEED: dict[str, dict[str, list[Fraction] | None]] = {
@@ -566,13 +569,13 @@ This repository provides two checkpoints from the same WSD pretraining run:
             "authors."
         )
 
-    bib_key = spec.slug.replace("-", "_")
-
     return f"""{render_frontmatter(spec)}
 
 # {spec.slug}
 
 A Dutch [ModernBERT](https://arxiv.org/abs/2412.13663) encoder with **{spec.params_short} parameters**, pretrained from scratch with masked language modelling on {corpus_intro} for {spec.lead_tokens} at sequence length 1,024 using JAX/Flax on a Cloud TPU v4-32. This is a base encoder intended to be fine-tuned for sequence classification, token classification (NER, POS), extractive question answering, or retrieval.
+
+**Paper:** [{PAPER_TITLE}]({PAPER_URL})
 {revisions_block}
 ## Model family
 
@@ -720,12 +723,14 @@ Research supported with Cloud TPUs from Google's [TPU Research Cloud (TRC)](http
 ## Citation
 
 ```bibtex
-@misc{{{bib_key},
-  title     = {{{spec.slug}: a Dutch ModernBERT encoder}},
-  author    = {{Yeb Havinga}},
-  year      = {{2026}},
-  publisher = {{Hugging Face}},
-  url       = {{https://huggingface.co/yhavinga/{spec.slug}}}
+@misc{{havinga2026dutchmodernbert,
+  title         = {{{{{PAPER_TITLE}}}}},
+  author        = {{Havinga, Yeb}},
+  year          = {{2026}},
+  eprint        = {{{ARXIV_ID}}},
+  archivePrefix = {{arXiv}},
+  primaryClass  = {{cs.CL}},
+  url           = {{{PAPER_URL}}}
 }}
 ```
 """

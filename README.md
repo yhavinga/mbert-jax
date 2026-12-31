@@ -2,6 +2,8 @@
 
 Pure JAX/Flax implementation of [ModernBERT](https://huggingface.co/answerdotai/ModernBERT-base) (Answer.AI / LightOn), along with the multi-host Cloud TPU pretraining, evaluation, and Hugging Face export pipelines for **Dutch ModernBERT (`dmbert`)**. Matches Hugging Face PyTorch `ModernBertForMaskedLM` logits without a PyTorch runtime dependency at inference.
 
+**Paper:** [Dutch ModernBERT: Pretraining, Design Ablations, and Text-and-Data-Mining Opt-Out Filtering](https://arxiv.org/abs/2612.48583)
+
 ## Released Dutch ModernBERT (`dmbert`) Models
 
 | Model | Params | Shape (layers × hidden / GeGLU) | Pretraining corpus | Protocol & card |

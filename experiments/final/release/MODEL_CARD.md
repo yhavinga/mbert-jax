@@ -26,6 +26,8 @@ extra_gated_button_content: "Agree and access the model"
 
 A Dutch [ModernBERT](https://arxiv.org/abs/2412.13663) encoder with **230M parameters**, pretrained from scratch with masked language modelling on the Dutch part of [CulturaX](https://huggingface.co/datasets/uonlp/CulturaX) for about 161 billion tokens (1,306,000 steps, two passes over the corpus) at sequence length 1,024 using JAX/Flax on a Cloud TPU v4-32. This is a base encoder intended to be fine-tuned for sequence classification, token classification (NER, POS), extractive question answering, or retrieval.
 
+**Paper:** [Dutch ModernBERT: Pretraining, Design Ablations, and Text-and-Data-Mining Opt-Out Filtering](https://arxiv.org/abs/2612.48583)
+
 ## Model family
 
 Part of the [Dutch ModernBERT (`dmbert`) collection](https://huggingface.co/collections/yhavinga/dutch-modernbert-dmbert-6ad88daa5fd4ce2106e7901a):
@@ -192,11 +194,13 @@ Research supported with Cloud TPUs from Google's [TPU Research Cloud (TRC)](http
 ## Citation
 
 ```bibtex
-@misc{dmbert_230m_culturax,
-  title     = {dmbert-230m-culturax: a Dutch ModernBERT encoder},
-  author    = {Yeb Havinga},
-  year      = {2026},
-  publisher = {Hugging Face},
-  url       = {https://huggingface.co/yhavinga/dmbert-230m-culturax}
+@misc{havinga2026dutchmodernbert,
+  title         = {{Dutch ModernBERT: Pretraining, Design Ablations, and Text-and-Data-Mining Opt-Out Filtering}},
+  author        = {Havinga, Yeb},
+  year          = {2026},
+  eprint        = {2612.48583},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2612.48583}
 }
 ```
